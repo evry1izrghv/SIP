@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.local
+.vite
+coverage
+*.log
+google_drive/
+SIP_2026_Assignment1_Voice_Agent_Codes_Report.pdf
+assignment1_shots/
+assignment1_code_pdfs/
