@@ -58,7 +58,7 @@ export function runAgentTurn(rawTranscript: string, state: AgentRuntimeState): A
   let tickets = state.tickets
   let pendingAction: PendingAction | null = state.pendingAction
 
-  const finish = (reply: string): AgentTurnResult => ({
+  const finish = (reply: string, matched = true): AgentTurnResult => ({
     reply,
     toolCalls,
     account,
@@ -67,6 +67,7 @@ export function runAgentTurn(rawTranscript: string, state: AgentRuntimeState): A
     auditEvents,
     pendingAction,
     latencyMs: Math.round(performance.now() - started + toolCalls.reduce((sum, tool) => sum + tool.latencyMs, 0)),
+    matched,
   })
 
   // --- Multi-turn: confirmation / PIN for pending freeze ---------------------
@@ -174,8 +175,16 @@ export function runAgentTurn(rawTranscript: string, state: AgentRuntimeState): A
     return finish(hi ? 'Suraksha Bank Gwalior Main branch: Jayaji Nagar, near Tower Chowk. IFSC SURB0001147. Official helpline 1800-419-8921 (simulated) aur fraud emergency ke liye 1930.' : 'Suraksha Bank Gwalior Main is in Jayaji Nagar, near Tower Chowk. IFSC SURB0001147. Simulated bank helpline 1800-419-8921; for cyber fraud call 1930.')
   }
 
-  // --- Fallback -----------------------------------------------------------------
-  toolCalls.push(makeTool('nlu_fallback', 'NLU intent fallback', 52, 'No high-confidence banking intent detected; provided safe guidance.'))
-  auditEvents.push(makeAudit('SurakshaVoice', 'FALLBACK', `Unhandled utterance: ${rawTranscript.slice(0, 80)}`, 'info'))
-  return finish(hi ? 'Main balance, recent transactions, branch/helpline, 1930 complaint, ya fraud freeze mein help kar sakta hoon. Fraud ke case mein bas boliye: “anjaan transaction ho gayi, block karo.”' : 'I can help with balance, recent transactions, branch/helpline, 1930 reporting, or fraud freeze. For fraud, say: “unknown transaction, block my account.”')
+  // --- Fallback: no banking intent matched → caller hands over to the general assistant ---
+  return {
+    reply: '',
+    toolCalls: [],
+    account,
+    transactions,
+    tickets,
+    auditEvents: [],
+    pendingAction: null,
+    latencyMs: Math.round(performance.now() - started),
+    matched: false,
+  }
 }

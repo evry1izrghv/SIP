@@ -1,8 +1,18 @@
 export type VoiceProvider = 'natural' | 'system'
+export type VoiceId = 'nova' | 'shimmer' | 'onyx' | 'echo' | 'alloy'
+
+export const VOICE_OPTIONS: Array<{ id: VoiceId; label: string; hint: string }> = [
+  { id: 'nova', label: 'Nova', hint: 'Natural · warm female' },
+  { id: 'shimmer', label: 'Shimmer', hint: 'Natural · soft female' },
+  { id: 'onyx', label: 'Onyx', hint: 'Natural · calm male' },
+  { id: 'echo', label: 'Echo', hint: 'Natural · deep male' },
+  { id: 'alloy', label: 'Alloy', hint: 'Natural · neutral' },
+]
 
 export interface SpeakOptions {
   language: 'hi-IN' | 'en-IN'
   provider: VoiceProvider
+  voiceId?: VoiceId
   onStart?: () => void
   onEnd?: () => void
 }
@@ -29,7 +39,7 @@ export function speak(text: string, options: SpeakOptions) {
   else speakSystem(text, options)
 }
 
-function chunkText(text: string, maxLength = 170): string[] {
+function chunkText(text: string, maxLength = 230): string[] {
   const cleaned = text.replace(/\s+/g, ' ').trim()
   if (!cleaned) return []
   const sentences = cleaned.match(/[^.!?।]*[.!?।]?/g)?.map((part) => part.trim()).filter(Boolean) ?? [cleaned]
@@ -54,10 +64,12 @@ function chunkText(text: string, maxLength = 170): string[] {
   return chunks
 }
 
-function translateTtsUrl(text: string, language: 'hi-IN' | 'en-IN') {
-  const tl = language === 'hi-IN' ? 'hi' : 'en'
-  return `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-in-gtts&tl=${tl}&q=${encodeURIComponent(text)}`
-}
+// Free neural voices, no key required.
+const pollinationsUrl = (chunk: string, voiceId: VoiceId) =>
+  `https://audio.pollinations.ai/${encodeURIComponent(chunk)}?voice=${voiceId}&model=tts-1`
+
+const googleTtsUrl = (chunk: string, language: 'hi-IN' | 'en-IN') =>
+  `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-in-gtts&tl=${language === 'hi-IN' ? 'hi' : 'en'}&q=${encodeURIComponent(chunk)}`
 
 function playUrl(url: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -66,23 +78,36 @@ function playUrl(url: string): Promise<void> {
     audio.preload = 'auto'
     audio.onplaying = () => { activeAudio = audio }
     audio.onended = () => resolve()
-    audio.onerror = () => reject(new Error('Natural voice audio failed to load'))
-    audio.play().catch((error: unknown) => reject(error instanceof Error ? error : new Error('Natural voice playback blocked')))
+    audio.onerror = () => reject(new Error('Voice audio failed to load'))
+    audio.play().catch((error: unknown) => reject(error instanceof Error ? error : new Error('Voice playback blocked')))
   })
+}
+
+async function trySequence(urls: string[]): Promise<void> {
+  for (const url of urls) await playUrl(url)
 }
 
 async function speakNatural(text: string, options: SpeakOptions) {
   const mySession = session
+  const chunks = chunkText(text)
+  const voice = options.voiceId ?? 'nova'
+  const hi = options.language === 'hi-IN'
+  // Hindi is served most naturally by Google TTS (Devanagari-aware); English by the neural Pollinations voices.
+  // Each chain ends in the other source, then in the device voice.
+  const primary = chunks.map((c) => (hi ? googleTtsUrl(c, 'hi-IN') : pollinationsUrl(c, voice)))
+  const secondary = chunks.map((c) => (hi ? pollinationsUrl(c, voice) : googleTtsUrl(c, 'en-IN')))
   options.onStart?.()
   try {
-    for (const chunk of chunkText(text)) {
-      if (mySession !== session) return
-      await playUrl(translateTtsUrl(chunk, options.language))
-      if (mySession !== session) return
-    }
+    await trySequence(primary)
+    if (mySession === session) options.onEnd?.()
+    return
+  } catch {
+    if (mySession !== session) return
+  }
+  try {
+    await trySequence(secondary)
     if (mySession === session) options.onEnd?.()
   } catch {
-    // Network blocked / Google TTS unavailable / autoplay policy — degrade gracefully to the OS voice.
     if (mySession !== session) return
     speakSystem(text, options)
   }
@@ -102,8 +127,8 @@ function speakSystem(text: string, options: SpeakOptions) {
     ?? voices.find((voice) => /india|indian|heera|ravi|aditi|priya|veena|google हिन्दी/i.test(voice.name))
   if (preferred) utterance.voice = preferred
   utterance.lang = options.language
-  utterance.rate = 0.94
-  utterance.pitch = 0.97
+  utterance.rate = 0.96
+  utterance.pitch = 0.98
   utterance.volume = 1
   activeUtterance = utterance
   utterance.onstart = () => options.onStart?.()

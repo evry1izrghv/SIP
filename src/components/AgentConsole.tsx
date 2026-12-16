@@ -1,7 +1,6 @@
-import { useState } from 'react'
-import { AudioLines, Bot, ChevronRight, Cpu, Laptop, Mic, MicOff, Send, Square, UserRound, Volume2, Wand2, Waves } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AudioLines, Bot, ChevronDown, Mic, MicOff, Send, Square, UserRound, Volume2, Wand2, Zap } from 'lucide-react'
 import { quickPrompts } from '../data/mockBank'
-import type { VoiceProvider } from '../lib/tts'
 import type { ChatMessage, LanguageCode, LatencyPoint, ToolCall, TurnState } from '../types'
 
 interface AgentConsoleProps {
@@ -10,8 +9,8 @@ interface AgentConsoleProps {
   turnState: TurnState
   liveTranscript: string
   language: LanguageCode
-  voiceProvider: VoiceProvider
-  onVoiceProviderChange: (provider: VoiceProvider) => void
+  voiceSelectValue: string
+  onVoiceSelect: (value: string) => void
   onTestVoice: () => void
   speechSupported: boolean
   micError: string | null
@@ -25,21 +24,29 @@ interface AgentConsoleProps {
 }
 
 const stateLabel: Record<TurnState, string> = {
-  idle: 'IDLE',
-  listening: 'LISTENING',
-  processing: 'THINKING',
-  speaking: 'SPEAKING',
-  interrupted: 'INTERRUPTED',
+  idle: 'Ready',
+  listening: 'Listening',
+  processing: 'Thinking',
+  speaking: 'Speaking',
+  interrupted: 'Interrupted',
 }
 
 export default function AgentConsole(props: AgentConsoleProps) {
   const {
-    messages, toolCalls, turnState, liveTranscript, language, voiceProvider, onVoiceProviderChange, onTestVoice, speechSupported, micError, isEmbedded, onOpenStandalone, latencyPoints,
+    messages, toolCalls, turnState, liveTranscript, language, voiceSelectValue, onVoiceSelect, onTestVoice, speechSupported, micError, isEmbedded, onOpenStandalone, latencyPoints,
     onLanguageChange, onMic, onSend, onJudgeDemo,
   } = props
   const [draft, setDraft] = useState('')
+  const chatRef = useRef<HTMLDivElement | null>(null)
   const listening = turnState === 'listening'
   const speaking = turnState === 'speaking'
+  const isEmpty = messages.length <= 1
+  const latestLatency = latencyPoints[latencyPoints.length - 1]
+
+  useEffect(() => {
+    const el = chatRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [messages.length, turnState])
 
   const submit = (text: string) => {
     const clean = text.trim()
@@ -48,103 +55,109 @@ export default function AgentConsole(props: AgentConsoleProps) {
     setDraft('')
   }
 
-  const latestLatency = latencyPoints[latencyPoints.length - 1]
-
   return (
-    <section className="panel agent-console" aria-label="SurakshaVoice voice agent console">
-      <div className="panel-heading agent-heading">
-        <div>
-          <p className="eyebrow">02 — The front desk</p>
-          <h2>SurakshaVoice <span>at the counter</span></h2>
+    <section className={`console ${isEmpty ? 'is-empty' : ''}`} aria-label="SurakshaVoice conversation">
+      <div className="console-topbar">
+        <div className={`turn-state ${turnState}`}><span className="pulse-dot" />{stateLabel[turnState]}{latestLatency && turnState === 'idle' ? <em>· {latestLatency.ms}ms</em> : null}</div>
+        <div className="console-controls">
+          <div className="lang-toggle" role="group" aria-label="Language">
+            <button className={language === 'hi-IN' ? 'active' : ''} onClick={() => onLanguageChange('hi-IN')}>हिं</button>
+            <button className={language === 'en-IN' ? 'active' : ''} onClick={() => onLanguageChange('en-IN')}>EN</button>
+          </div>
+          <label className="voice-select-wrap" title="Voice">
+            <AudioLines size={14} />
+            <select value={voiceSelectValue} onChange={(event) => onVoiceSelect(event.target.value)} aria-label="Voice">
+              <option value="nova">Nova · natural</option>
+              <option value="shimmer">Shimmer · soft</option>
+              <option value="onyx">Onyx · calm male</option>
+              <option value="echo">Echo · deep male</option>
+              <option value="alloy">Alloy · neutral</option>
+              <option value="device">Device voice</option>
+            </select>
+          </label>
+          <button className="icon-btn small" onClick={onTestVoice} title="Preview voice" aria-label="Preview voice"><Volume2 size={15} /></button>
         </div>
-        <div className={`turn-state ${turnState}`}><span className="pulse-dot" />{stateLabel[turnState]}</div>
       </div>
 
-      <div className="agent-statusbar">
-        <div className="provider-pill"><Cpu size={14} /><span>Safety</span><b>PIN step-up on</b></div>
-        <div className="latency-pill"><Waves size={14} /><span>Last reply</span><b>{latestLatency ? `${latestLatency.ms} ms` : '—'}</b></div>
-        <div className="voice-provider" role="group" aria-label="Voice output">
-          <span className="voice-label">Voice</span>
-          <button className={voiceProvider === 'natural' ? 'active' : ''} onClick={() => onVoiceProviderChange('natural')} title="Natural Indian voice via neural TTS, falls back to device voice offline"><AudioLines size={13} />Natural</button>
-          <button className={voiceProvider === 'system' ? 'active' : ''} onClick={() => onVoiceProviderChange('system')} title="Use the operating system speech voice"><Laptop size={13} />Device</button>
-          <button className="voice-preview" onClick={onTestVoice} title="Preview voice"><Volume2 size={13} />Preview</button>
+      {!speechSupported && <div className="mic-note"><MicOff size={13} /> SpeechRecognition nahi mila — typed input + Judge Demo chalega. Chrome Android/desktop best hai.</div>}
+      {isEmbedded && (
+        <div className="mic-note strong">
+          <MicOff size={13} />
+          <div><b>Embedded preview me mic block hai.</b><span> Ye iframe rule hai — koi “Allow” button nahi dikhega. App ko seedha Chrome tab me kholo:</span></div>
+          <button type="button" className="mini-btn" onClick={onOpenStandalone}>Open SurakshaVoice ↗</button>
         </div>
-        <div className="lang-toggle" role="group" aria-label="Voice language">
-          {(['hi-IN', 'en-IN'] as LanguageCode[]).map((code) => (
-            <button key={code} className={language === code ? 'active' : ''} onClick={() => onLanguageChange(code)}>{code === 'hi-IN' ? 'हिन्दी' : 'EN'}<small>{code === 'hi-IN' ? 'India' : 'India'}</small></button>
+      )}
+      {micError === 'MIC_BLOCKED' && (
+        <div className="mic-note danger">
+          <MicOff size={13} />
+          <div><b>Mic permission denied.</b><span> Address bar ka lock icon → Site settings → Microphone → Allow → reload.</span></div>
+          <button type="button" className="mini-btn" onClick={onOpenStandalone}>New tab ↗</button>
+        </div>
+      )}
+      {micError && micError !== 'MIC_BLOCKED' && <div className="mic-note"><MicOff size={13} /> {micError === 'MIC_ERROR:audio-capture' ? 'Mic doosri app me busy hai — release karke try karo.' : micError === 'UNSUPPORTED' ? 'Is browser me SpeechRecognition nahi hai — typed input use karo.' : `Mic error (${micError.replace('MIC_ERROR:', '')}) — typed input kaam karta hai.`}</div>}
+
+      {isEmpty ? (
+        <div className="hero">
+          <button className={`hero-mic ${listening ? 'listening' : ''}`} onClick={onMic} aria-label={listening ? 'Stop listening' : 'Start voice input'}>
+            {listening ? <Square size={30} fill="currentColor" /> : <Mic size={32} />}
+            <span className="hero-mic-ring" />
+          </button>
+          <h1>Bolo. <em>Main sun raha hoon.</em></h1>
+          <p>Kuch bhi puchiye — fraud, balance, duniya bhar ke sawaal. Hindi ya English, natural voice mein jawab.<br />Fraud emergency mein bas boliye: <b>“anjaan transaction hui, block karo.”</b></p>
+          <div className="hero-actions">
+            <button className="judge-btn solid" onClick={onJudgeDemo}><Wand2 size={15} /> Judge Demo — 60 sec fraud freeze</button>
+          </div>
+        </div>
+      ) : (
+        <div className="chat-window" ref={chatRef} aria-label="Conversation">
+          {messages.map((message) => (
+            <div key={message.id} className={`bubble-row ${message.role}`}>
+              <div className="bubble-avatar" aria-hidden="true">{message.role === 'agent' ? <Bot size={16} /> : <UserRound size={16} />}</div>
+              <div className="bubble">
+                <p>{message.text}</p>
+                <time>{message.at}</time>
+              </div>
+            </div>
           ))}
+          {turnState === 'processing' && (
+            <div className="bubble-row agent">
+              <div className="bubble-avatar" aria-hidden="true"><Bot size={16} /></div>
+              <div className="bubble typing" aria-label="Thinking"><span className="dot" /><span className="dot" /><span className="dot" /></div>
+            </div>
+          )}
+          {liveTranscript && <div className="interim-transcript"><span>Sun raha hoon</span>{liveTranscript}</div>}
         </div>
-      </div>
+      )}
 
-      <div className={`mic-stage ${listening ? 'listening' : ''} ${speaking ? 'speaking' : ''}`}>
-        <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
-        <button className="mic-button" onClick={onMic} aria-label={listening ? 'Stop listening' : 'Start voice input'}>
-          {listening ? <Square size={34} fill="currentColor" /> : <Mic size={38} />}
+      <form className="composer" onSubmit={(event) => { event.preventDefault(); submit(draft) }}>
+        <button type="button" className={`composer-mic ${listening ? 'listening' : ''} ${speaking ? 'speaking' : ''}`} onClick={onMic} aria-label={listening ? 'Stop listening' : 'Start voice input'}>
+          {listening ? <Square size={20} fill="currentColor" /> : <Mic size={22} />}
         </button>
-        <div className="voice-caption">
-          {listening ? 'Sun raha hoon… boliye' : speaking ? 'SurakshaVoice bol raha hai…' : 'Mic dabaiye ya seedha type kijiye'}
-        </div>
-        <div className="waveform" aria-hidden="true">{Array.from({ length: 34 }).map((_, i) => <i key={i} style={{ animationDelay: `${i * 55}ms` }} />)}</div>
-        {!speechSupported && <div className="mic-warning"><MicOff size={14} /> Browser speech API missing — use Judge Demo or typed input.</div>}
-        {isEmbedded && (
-          <div className="mic-help">
-            <b><MicOff size={13} /> Mic is blocked inside this embedded preview.</b>
-            <span>Preview iframes don’t get microphone permission — that’s why no “Allow mic” button appears. Open the app directly in Chrome:</span>
-            <button type="button" className="mini-btn" onClick={onOpenStandalone}>Open SurakshaVoice in a new tab ↗</button>
-          </div>
-        )}
-        {micError === 'MIC_BLOCKED' && (
-          <div className="mic-help mic-help--blocked">
-            <b><MicOff size={13} /> Mic permission denied.</b>
-            <span>Chrome mein: address bar ka <b>lock icon</b> → <b>Site settings</b> → <b>Microphone</b> → <b>Allow</b> → page reload. Phir mic dabaiye.</span>
-            <span>Ya Judge Demo / typed input se chalayein — voice bina mic ke bhi test ho sakti hai.</span>
-            <button type="button" className="mini-btn" onClick={onOpenStandalone}>Open in a new tab ↗</button>
-          </div>
-        )}
-        {micError && micError !== 'MIC_BLOCKED' && <div className="mic-warning"><MicOff size={14} /> {micError === 'MIC_ERROR:audio-capture' ? 'Mic kisi aur app me use ho raha hai — release karke dubara try karo.' : micError === 'UNSUPPORTED' ? 'This browser has no SpeechRecognition — use Chrome Android/desktop.' : `Mic error (${micError.replace('MIC_ERROR:', '')}) — typed input still works.`}</div>}
-        {liveTranscript && <div className="interim-transcript"><span>Listening…</span>{liveTranscript}</div>}
-      </div>
-
-      <div className="chat-window" aria-label="Conversation transcript">
-        {messages.map((message) => (
-          <div key={message.id} className={`chat-bubble ${message.role}`}>
-            <div className="chat-meta">{message.role === 'agent' ? <Bot size={14} /> : <UserRound size={14} />}<span>{message.role === 'agent' ? 'SurakshaVoice' : 'Raghav'}</span><time>{message.at}</time></div>
-            <p>{message.text}</p>
-          </div>
-        ))}
-      </div>
-
-      <form className="command-row" onSubmit={(event) => { event.preventDefault(); submit(draft) }}>
-        <ChevronRight className="command-caret" size={18} />
-        <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Say it or type it — ₹45,000 gaya, block karo…" aria-label="Type a banking command" />
-        <button type="submit" className="send-button" aria-label="Send command"><Send size={18} /></button>
+        <input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={language === 'hi-IN' ? 'Kuch bhi puchiye… ya “fraud ho gaya, block karo”' : 'Ask anything… or “fraud, block my account”'}
+          aria-label="Type your message"
+        />
+        <button type="submit" className="send-button" aria-label="Send"><Send size={18} /></button>
       </form>
 
-      <div className="quick-prompts" aria-label="Judge quick prompts">
-        {quickPrompts.map((prompt) => <button key={prompt} onClick={() => onSend(prompt)}><Wand2 size={12} />{prompt}</button>)}
-        <button className="judge-chip" onClick={onJudgeDemo}>Judge Demo Script</button>
+      <div className="chip-row" aria-label="Quick prompts">
+        {quickPrompts.map((prompt) => <button key={prompt} onClick={() => onSend(prompt)}>{prompt}</button>)}
       </div>
 
-      <div className="tool-panel">
-        <div className="tool-panel-head"><span><Cpu size={13} /> Tool calls & guardrails</span><b>{toolCalls.length} calls</b></div>
+      <details className="tools">
+        <summary><Zap size={13} /> Safety checks this turn · {toolCalls.length} tool call{toolCalls.length === 1 ? '' : 's'}<ChevronDown size={14} className="tools-chevron" /></summary>
         <div className="tool-list">
-          {toolCalls.length === 0 ? <p className="tool-empty">Every safeguard — verification, ledger scan, PIN, freeze, ticket — appears here live.</p> : toolCalls.map((tool) => (
+          {toolCalls.length === 0 ? <p className="tool-empty">Har turn ke guardrails — verification → ledger scan → PIN → freeze → ticket — yahan live dikhte hain.</p> : toolCalls.map((tool) => (
             <div className="tool-call" key={tool.id}>
-              <span className="tool-status" />
+              <span className={`tool-status ${tool.status}`} />
               <div><b>{tool.label}</b><small>{tool.detail}</small></div>
               <code>{tool.latencyMs}ms</code>
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="latency-strip" aria-label="Latency history">
-        <div className="latency-strip-head"><span>Latency budget</span><em>target &lt; 800ms after ASR</em></div>
-        <svg viewBox="0 0 260 54" role="img" aria-label="Turn latency sparkline">
-          <polyline className="sparkline" points={latencyPoints.map((p, i) => `${(i / Math.max(1, latencyPoints.length - 1)) * 248 + 6},${50 - Math.min(46, p.ms / 18)}`).join(' ')} />
-        </svg>
-        <div className="latency-labels">{latencyPoints.slice(-4).map((p) => <span key={`${p.label}-${p.ms}`}>{p.label}<b>{p.ms}ms</b></span>)}</div>
-      </div>
+      </details>
     </section>
   )
 }

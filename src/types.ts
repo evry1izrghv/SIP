@@ -81,6 +81,8 @@ export interface AgentTurnResult {
   auditEvents: AuditEvent[]
   pendingAction: PendingAction | null
   latencyMs: number
+  /** false ⇒ no banking intent matched; caller should ask the general assistant (LLM). */
+  matched: boolean
 }
 
 export interface LatencyPoint {

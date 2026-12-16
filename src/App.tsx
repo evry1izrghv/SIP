@@ -7,8 +7,9 @@ import AuditPanel from './components/AuditPanel'
 import ArchitectureModal from './components/ArchitectureModal'
 import { initialAccount, seedAudit, seedTickets, seedTransactions, welcomeMessages } from './data/mockBank'
 import { runAgentTurn } from './agent/engine'
-import { speak, stopSpeaking, type VoiceProvider } from './lib/tts'
+import { speak, stopSpeaking, type VoiceId, type VoiceProvider } from './lib/tts'
 import { detectLanguage } from './lib/detectLanguage'
+import { askGeneralLLM, type LlmChatTurn } from './lib/llm'
 import type { Account, AuditEvent, ChatMessage, FraudTicket, LanguageCode, LatencyPoint, PendingAction, ToolCall, Transaction, TurnState } from './types'
 
 const STORAGE_KEY = 'surakshavoice-demo-v1'
@@ -28,6 +29,7 @@ interface PersistedDemo {
 
 const nowTime = () => new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 const id = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 9)}`
+const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}-${Date.now().toString(36)}`
 const seedLatency: LatencyPoint[] = [{ label: 'T00', ms: 210 }, { label: 'T01', ms: 268 }, { label: 'T02', ms: 342 }]
 
 function readPersisted(): PersistedDemo | null {
@@ -51,6 +53,9 @@ export default function App() {
   const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>(() => {
     try { return (localStorage.getItem('surakshavoice-voice-provider') as VoiceProvider | null) ?? 'natural' } catch { return 'natural' }
   })
+  const [voiceId, setVoiceId] = useState<VoiceId>(() => {
+    try { return (localStorage.getItem('surakshavoice-voice-id') as VoiceId | null) ?? 'nova' } catch { return 'nova' }
+  })
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(() => persisted?.pendingAction ?? null)
   const [toolCalls, setToolCalls] = useState<ToolCall[]>([])
   const [turnState, setTurnState] = useState<TurnState>('idle')
@@ -58,6 +63,7 @@ export default function App() {
   const [micError, setMicError] = useState<string | null>(null)
   const [architectureOpen, setArchitectureOpen] = useState(false)
   const recognitionRef = useRef<any>(null)
+  const historyRef = useRef<LlmChatTurn[]>([])
 
   const speechSupported = useMemo(
     () => typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition),
@@ -66,6 +72,7 @@ export default function App() {
   const isEmbedded = useMemo(() => {
     try { return window.self !== window.top } catch { return true }
   }, [])
+  const isDesktop = () => typeof window !== 'undefined' && window.innerWidth >= 1024
   const openStandalone = () => {
     try { window.open(window.location.href, '_blank', 'noopener,noreferrer') } catch { /* noop */ }
   }
@@ -85,25 +92,30 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    try { localStorage.setItem('surakshavoice-voice-provider', voiceProvider) } catch { /* noop */ }
-  }, [voiceProvider])
+    try {
+      localStorage.setItem('surakshavoice-voice-provider', voiceProvider)
+      localStorage.setItem('surakshavoice-voice-id', voiceId)
+    } catch { /* noop */ }
+  }, [voiceProvider, voiceId])
 
   const speakReply = (text: string, lang?: 'hi-IN' | 'en-IN') => {
     speak(text, {
       language: lang ?? stateRef.current.language,
       provider: voiceProvider,
+      voiceId,
       onStart: () => setTurnState('speaking'),
       onEnd: () => setTurnState((prev) => (prev === 'speaking' ? 'idle' : prev)),
     })
   }
 
-  const handleUserUtterance = (rawText: string) => {
+  const handleUserUtterance = async (rawText: string) => {
     const transcript = rawText.trim()
     if (!transcript) return
-    const detected = detectLanguage(transcript)   // Hindi in -> Hindi out · English in -> English out
+    const detected = detectLanguage(transcript)   // Hindi in → Hindi out · English in → English out
     if (detected !== stateRef.current.language) setLanguage(detected)
     const at = nowTime()
     setMessages((prev) => [...prev, { id: id('user'), role: 'user', text: transcript, at }])
+    historyRef.current = [...historyRef.current, { role: 'user' as const, text: transcript }].slice(-12)
     setTurnState('processing')
     setLiveTranscript('')
 
@@ -116,15 +128,70 @@ export default function App() {
       language: detected,
     })
 
-    if (result.account) setAccount(result.account)
-    if (result.transactions) setTransactions(result.transactions)
-    if (result.tickets) setTickets(result.tickets)
-    if (result.auditEvents.length) setAudit((prev) => [...result.auditEvents.slice().reverse(), ...prev])
-    setPendingAction(result.pendingAction)
-    setToolCalls(result.toolCalls)
-    setMessages((prev) => [...prev, { id: id('agent'), role: 'agent', text: result.reply, at: nowTime() }])
-    setLatencyPoints((prev) => [...prev.slice(-9), { label: `T${String(prev.length + 1).padStart(2, '0')}`, ms: result.latencyMs }])
-    speakReply(result.reply, detected)
+    const replyAt = nowTime()
+    const finishLocal = (reply: string, calls: ToolCall[], events: AuditEvent[], latencyMs: number) => {
+      setMessages((prev) => [...prev, { id: id('agent'), role: 'agent', text: reply, at: replyAt }])
+      historyRef.current = [...historyRef.current, { role: 'agent' as const, text: reply }].slice(-12)
+      setToolCalls(calls)
+      if (events.length) setAudit((prev) => [...events.slice().reverse(), ...prev])
+      setLatencyPoints((prev) => [...prev.slice(-9), { label: `T${String(prev.length + 1).padStart(2, '0')}`, ms: latencyMs }])
+      speakReply(reply, detected)
+    }
+
+    if (result.matched) {
+      if (result.account) setAccount(result.account)
+      if (result.transactions) setTransactions(result.transactions)
+      if (result.tickets) setTickets(result.tickets)
+      setPendingAction(result.pendingAction)
+      finishLocal(result.reply, result.toolCalls, result.auditEvents, result.latencyMs)
+      return
+    }
+
+    // No banking intent matched → general assistant (free hosted LLM), like ChatGPT.
+    const llmStart = performance.now()
+    try {
+      const reply = await askGeneralLLM(transcript, detected, historyRef.current.slice(0, -1))
+      const llmMs = Math.round(performance.now() - llmStart)
+      const llmTool: ToolCall = {
+        id: uid('tool-general-assistant'),
+        name: 'general_assistant',
+        label: 'General assistant (hosted LLM)',
+        latencyMs: llmMs,
+        status: 'success',
+        detail: 'Answered by a free hosted general-purpose model. Banking actions stay on the local guardrail engine.',
+      }
+      const llmAudit: AuditEvent = {
+        id: uid('aud'),
+        at: replyAt,
+        actor: 'SurakshaVoice',
+        action: 'GENERAL_ASSIST',
+        detail: `General query answered via hosted LLM: ${transcript.slice(0, 80)}`,
+        severity: 'info',
+      }
+      setPendingAction(null)
+      finishLocal(reply, [llmTool], [llmAudit], llmMs)
+    } catch {
+      // LLM unreachable (offline / endpoint blocked) → honest degradation to local knowledge.
+      const offlineNote = detected === 'hi-IN'
+        ? 'General assistant abhi unreachable hai (network/endpoint) — sirf banking intents available hain. Fraud, balance, statement, 1930 ya branch poochiye.'
+        : 'The general assistant is unreachable right now (network/endpoint) — only banking intents are available offline. Ask about fraud, balance, statement, 1930 or the branch.'
+      setPendingAction(null)
+      finishLocal(offlineNote, [{
+        id: uid('tool-offline-fallback'),
+        name: 'offline_fallback',
+        label: 'Offline fallback',
+        latencyMs: Math.round(performance.now() - llmStart),
+        status: 'failed',
+        detail: 'Hosted LLM could not be reached; degraded to safe local guidance instead of inventing an answer.',
+      }], [{
+        id: uid('aud'),
+        at: replyAt,
+        actor: 'SurakshaVoice',
+        action: 'LLM_UNREACHABLE',
+        detail: 'Hosted LLM request failed; served safe offline fallback.',
+        severity: 'warn',
+      }], Math.round(performance.now() - llmStart))
+    }
   }
 
   const startListening = async () => {
@@ -140,7 +207,6 @@ export default function App() {
     try { recognitionRef.current?.abort?.() } catch { /* noop */ }
 
     // Explicit permission pre-flight: triggers the real browser mic prompt.
-    // Embedded iframes (previews) block getUserMedia silently — detect and guide instead.
     try {
       if (navigator.mediaDevices?.getUserMedia) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -174,7 +240,7 @@ export default function App() {
       setLiveTranscript(final || interim)
       if (final.trim()) {
         recognition.stop()
-        handleUserUtterance(final)
+        void handleUserUtterance(final)
       }
     }
     recognition.onerror = (event: any) => {
@@ -197,7 +263,7 @@ export default function App() {
       setTurnState('idle')
       return
     }
-    startListening()
+    void startListening()
   }
 
   const resetDemo = () => {
@@ -210,6 +276,7 @@ export default function App() {
     setTickets(seedTickets)
     setAudit(seedAudit)
     setMessages(welcomeMessages)
+    historyRef.current = []
     setLatencyPoints(seedLatency)
     setPendingAction(null)
     setToolCalls([])
@@ -220,38 +287,41 @@ export default function App() {
 
   const judgeDemo = () => {
     resetDemo()
-    window.setTimeout(() => handleUserUtterance(stateRef.current.language === 'hi-IN' ? DEMO_FRAUD_UTTERANCE_HI : DEMO_FRAUD_UTTERANCE_EN), 420)
+    window.setTimeout(() => { void handleUserUtterance(stateRef.current.language === 'hi-IN' ? DEMO_FRAUD_UTTERANCE_HI : DEMO_FRAUD_UTTERANCE_EN) }, 420)
   }
 
-  const reportFraud = () => handleUserUtterance(DEMO_FRAUD_UTTERANCE_HI)
+  const reportFraud = () => { void handleUserUtterance(DEMO_FRAUD_UTTERANCE_HI) }
   const testVoice = () => speakReply(stateRef.current.language === 'hi-IN'
-    ? 'Namaste Raghav. Main SurakshaVoice hoon. Aapki voice assistant ready hai.'
-    : 'Hello Raghav. I am SurakshaVoice. Your secure voice assistant is ready.')
+    ? 'Namaste Raghav. Main SurakshaVoice hoon. Boliye, main sun raha hoon.'
+    : 'Hello Raghav. I am SurakshaVoice. Speak, and I am listening.')
+  const handleVoiceSelect = (value: string) => {
+    if (value === 'device') {
+      setVoiceProvider('system')
+      return
+    }
+    setVoiceProvider('natural')
+    setVoiceId(value as VoiceId)
+  }
+  const voiceSelectValue = voiceProvider === 'system' ? 'device' : voiceId
 
   return (
     <div className="app-shell">
       <Header onOpenArchitecture={() => setArchitectureOpen(true)} onJudgeDemo={judgeDemo} onReset={resetDemo} />
 
       <div className="sim-ribbon" role="note">
-        <ShieldCheckIcon /> <b>Educational SIP demo.</b> Fictional bank, synthetic ledger, demo PIN 1234. No real money, real KYC, OTP, UPI or account freeze is used.
+        <ShieldCheck size={15} /> <span><b>Simulated bank.</b> Fictional Suraksha Bank · synthetic ledger · demo PIN <b>1234</b>. No real money moves. Assistant ab <b>general questions bhi</b> jawab deta hai.</span>
       </div>
 
-      <section className="masthead" aria-label="Project thesis">
-        <div className="masthead-rule"><span>Case № 045 — Gwalior · 16:32 IST</span><span>Voice prototype, not a licensed bank</span></div>
-        <h1>The <em>₹45,000</em> minute.</h1>
-        <p>In under a minute, panic becomes a frozen account, a dispute ticket and a 1930 call plan — spoken, not typed.</p>
-      </section>
-
-      <main className="main-grid">
-        <AccountPanel account={account} transactions={transactions} onReportFraud={reportFraud} />
+      <main className="stage">
+        <AccountPanel account={account} transactions={transactions} onReportFraud={reportFraud} defaultOpen={isDesktop()} />
         <AgentConsole
           messages={messages}
           toolCalls={toolCalls}
           turnState={turnState}
           liveTranscript={liveTranscript}
           language={language}
-          voiceProvider={voiceProvider}
-          onVoiceProviderChange={setVoiceProvider}
+          voiceSelectValue={voiceSelectValue}
+          onVoiceSelect={handleVoiceSelect}
           onTestVoice={testVoice}
           speechSupported={speechSupported}
           micError={micError}
@@ -260,7 +330,7 @@ export default function App() {
           latencyPoints={latencyPoints}
           onLanguageChange={setLanguage}
           onMic={handleMic}
-          onSend={handleUserUtterance}
+          onSend={(text: string) => { void handleUserUtterance(text) }}
           onJudgeDemo={judgeDemo}
         />
       </main>
@@ -268,16 +338,12 @@ export default function App() {
       <AuditPanel audit={audit} tickets={tickets} />
 
       <footer className="app-footer">
-        <span><b>SurakshaVoice</b> · MITS Gwalior SIP 2026 · IoT Department · Banking & Finance Domain</span>
-        <span>Faculty: Dr. Aftab Ahmed Ansari · Student Mentors: Piyush Paliya, Sneha Narwaria, Tamanna Sharma</span>
-        <span>Team: Raghav Parashar · BTAI25O1104</span>
+        <span><b>SurakshaVoice</b> · MITS Gwalior SIP 2026 · IoT Dept · Banking & Finance</span>
+        <span>Faculty: Dr. Aftab Ahmed Ansari · Mentors: Piyush P., Sneha N., Tamanna S.</span>
+        <span>Raghav Parashar · BTAI25O1104</span>
       </footer>
 
       <ArchitectureModal open={architectureOpen} onClose={() => setArchitectureOpen(false)} />
     </div>
   )
-}
-
-function ShieldCheckIcon() {
-  return <span className="ribbon-icon" aria-hidden="true"><ShieldCheck size={18} /></span>
 }
