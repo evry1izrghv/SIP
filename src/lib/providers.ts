@@ -9,6 +9,7 @@ import type {
   TtsEngineMode,
   WhisperModelSize,
 } from '../types';
+import {callPuter} from './puterProvider';
 import {recordOnce} from './audioDsp';
 import {splitForSpeechChunks} from './voiceUtils';
 
@@ -90,6 +91,12 @@ export const LLM_PROVIDER_OPTIONS: LlmMeta[] = [
     label: 'OpenAI GPT-4o Mini',
     modelName: 'gpt-4o-mini',
     description: 'Interchangeable OpenAI adapter when OPENAI_API_KEY is configured in environment.',
+  },
+  {
+    id: 'puter-gpt5-nano',
+    label: 'Puter.js · GPT-5 Nano',
+    modelName: 'gpt-5-nano',
+    description: 'Browser-side Puter adapter; requires explicit data-sharing consent and may ask you to authorize Puter.',
   },
 ];
 
@@ -230,6 +237,7 @@ export interface CallLlmParams {
   useTools?: boolean;
   fraudContext?: {isFraud: boolean; category?: string};
   bankDemoContext?: string;
+  puterConsentGranted?: boolean;
 }
 
 export interface CallLlmResponse {
@@ -245,6 +253,10 @@ export async function call_llm(
   params: CallLlmParams,
   signal?: AbortSignal,
 ): Promise<CallLlmResponse> {
+  if (params.llmProvider === 'puter-gpt5-nano') {
+    return callPuter(params, {signal});
+  }
+
   const start = performance.now();
   const res = await fetch('/api/chat', {
     method: 'POST',
@@ -292,6 +304,10 @@ export async function call_llm_stream(
   onDelta: (partialText: string, delta: string, elapsedMs: number) => void,
   signal?: AbortSignal,
 ): Promise<CallLlmResponse> {
+  if (params.llmProvider === 'puter-gpt5-nano') {
+    return callPuter(params, {signal, onDelta});
+  }
+
   const start = performance.now();
   const res = await fetch('/api/chat/stream', {
     method: 'POST',

@@ -243,13 +243,14 @@ export const BEGINNER_GUIDE_TOPICS: BeginnerGuideTopic[] = [
     analogy:
       'Think of a remarkably well-read advisor who has studied thousands of customer manuals and Indian banking guides, and can answer your question conversationally in whatever language you speak.',
     howAppUsesIt:
-      'SurakshaVoice separates the AI brain from the voice pipeline through a shared provider interface. You can swap between Google Gemini Flash Lite (ultra-fast default for real-time voice), Gemini 4 Hydrogen, or OpenAI GPT-4o-mini without changing a single button in the voice screen.',
+      'SurakshaVoice separates the AI brain from the voice pipeline through a shared provider interface. You can use Google Gemini Flash Lite (the default), Gemini 4 Hydrogen, OpenAI GPT-4o-mini, or the optional browser-side Puter.js GPT-5 Nano adapter. Puter is off until you explicitly consent to send chat text and included context to Puter and its model provider.',
     parameters: [
       {
         name: 'llmProvider',
-        rangeAndDefault: '"gemini-flash-lite" (default) | "gemini-hydrogen" | "openai-gpt4o-mini"',
+        rangeAndDefault:
+          '"gemini-flash-lite" (default) | "gemini-hydrogen" | "openai-gpt4o-mini" | "puter-gpt5-nano" (explicit consent required)',
         whatItDoes:
-          'Selects which cloud brain writes replies: Flash Lite optimizes for <1 second voice speed; Hydrogen handles deeper reasoning; GPT-4o-mini lets you benchmark OpenAI against Gemini.',
+          'Selects which AI provider writes replies: Gemini and OpenAI use server-side keys; Puter runs in the browser after a separate opt-in and sends chat text plus selected context to Puter and its model provider.',
       },
     ],
     example:

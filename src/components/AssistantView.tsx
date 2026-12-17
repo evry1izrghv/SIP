@@ -341,7 +341,9 @@ export function AssistantView({
               <div className="border-b border-amber-200/80 bg-amber-50/90 px-5 py-2.5 text-xs leading-relaxed text-amber-900">
                 {!isOnline
                   ? 'Offline mode — 1930 guidance & local history work without internet.'
-                  : `Live ${llmProvider === 'openai-gpt4o-mini' ? 'OpenAI' : 'Gemini'} is not configured. Set ${llmProvider === 'openai-gpt4o-mini' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY'} as a server-side Vercel environment variable, then redeploy. Never paste API keys into this app.`}
+                  : llmProvider === 'puter-gpt5-nano'
+                    ? 'Puter is selected, but chat sharing is paused. Review and accept the Puter data-sharing notice in Settings before sending a message.'
+                    : `Live ${llmProvider === 'openai-gpt4o-mini' ? 'OpenAI' : 'Gemini'} is not configured. Set ${llmProvider === 'openai-gpt4o-mini' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY'} as a server-side Vercel environment variable, then redeploy. Never paste API keys into this app.`}
               </div>
             )}
 

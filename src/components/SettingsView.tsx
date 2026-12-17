@@ -68,6 +68,13 @@ export function SettingsView({
       note: capabilities.openaiConfigured ? 'Configured on server' : 'Optional OPENAI_API_KEY not set',
     },
     {
+      label: 'Puter.js · GPT-5 Nano (client-side)',
+      active: settings.puterConsentGranted,
+      note: settings.puterConsentGranted
+        ? 'Data-sharing consent enabled; Puter may request account authorization'
+        : 'Optional; requires a separate opt-in below',
+    },
+    {
       label: 'ElevenLabs Expressive TTS',
       active: capabilities.elevenlabsConfigured,
       note: capabilities.elevenlabsConfigured ? 'Configured on server' : 'Optional ELEVENLABS_API_KEY not set',
@@ -237,6 +244,44 @@ export function SettingsView({
             );
           })}
         </div>
+
+        {settings.llmProvider === 'puter-gpt5-nano' && (
+          <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-amber-950">Puter data-sharing notice</h3>
+              <p className="mt-1 text-xs leading-relaxed text-amber-900">
+                If you opt in, the text of each message you submit (typed text or a completed transcript),
+                selected recent chat history, custom prompt, and any included memory, reference, or demo context
+                will be sent from this browser to Puter.js and the model provider it uses. Puter may ask you to
+                sign in or authorize access; their privacy terms and account-specific limits or costs apply.
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-amber-900">
+                The Puter request does not include raw microphone audio; your separate speech-to-text provider may
+                process audio according to its own settings. The app attempts to redact common OTP, PIN, CVV,
+                card-number, and password patterns before sending, but this is not exhaustive—never share secrets.
+                If tool calling is enabled, requested tool arguments are also sent to this app’s tools endpoint; a weather lookup may pass the city name to Open-Meteo.
+              </p>
+            </div>
+            <label htmlFor="puter-consent" className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-amber-950">
+              <input
+                id="puter-consent"
+                type="checkbox"
+                checked={settings.puterConsentGranted}
+                onChange={(e) => onUpdateSettings({puterConsentGranted: e.target.checked})}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-amber-400 text-blue-700"
+              />
+              <span>
+                I have read this notice and consent to send chat text and included context to Puter for this provider.
+                I can withdraw consent here to block subsequent requests; it cannot recall a request already sent.
+              </span>
+            </label>
+            {!settings.puterConsentGranted && (
+              <p role="status" className="text-xs font-medium text-amber-900">
+                Puter requests stay blocked until you opt in. Gemini and OpenAI keep their existing server-side flows.
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-1">
           <div>

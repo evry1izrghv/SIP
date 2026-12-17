@@ -14,7 +14,11 @@ export type SttProviderId = 'browser-speech' | 'gemini-transcribe' | 'openai-whi
 
 export type WhisperModelSize = 'tiny.en' | 'base.en' | 'small.en' | 'medium';
 
-export type LlmProviderId = 'gemini-hydrogen' | 'gemini-flash-lite' | 'openai-gpt4o-mini';
+export type LlmProviderId =
+  | 'gemini-hydrogen'
+  | 'gemini-flash-lite'
+  | 'openai-gpt4o-mini'
+  | 'puter-gpt5-nano';
 
 export type TtsEngineMode =
   | 'auto'
@@ -151,6 +155,7 @@ export interface AppSettings {
   useRagGrounding: boolean;
   useToolCalling: boolean;
   coquiConsentGranted: boolean;
+  puterConsentGranted: boolean;
   customSystemPrompt: string;
   saveHistoryLocally: boolean;
   personalizationMemoryEnabled: boolean;

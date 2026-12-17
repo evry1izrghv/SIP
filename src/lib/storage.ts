@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   useRagGrounding: true,
   useToolCalling: true,
   coquiConsentGranted: false,
+  puterConsentGranted: false,
   customSystemPrompt: '',
   saveHistoryLocally: true,
   personalizationMemoryEnabled: true,
@@ -57,7 +58,8 @@ export function loadSettings(): AppSettings {
       llmProvider:
         parsed.llmProvider === 'gemini-hydrogen' ||
         parsed.llmProvider === 'gemini-flash-lite' ||
-        parsed.llmProvider === 'openai-gpt4o-mini'
+        parsed.llmProvider === 'openai-gpt4o-mini' ||
+        parsed.llmProvider === 'puter-gpt5-nano'
           ? parsed.llmProvider
           : DEFAULT_SETTINGS.llmProvider,
       ttsMode:
@@ -117,6 +119,10 @@ export function loadSettings(): AppSettings {
         typeof parsed.coquiConsentGranted === 'boolean'
           ? parsed.coquiConsentGranted
           : DEFAULT_SETTINGS.coquiConsentGranted,
+      puterConsentGranted:
+        typeof parsed.puterConsentGranted === 'boolean'
+          ? parsed.puterConsentGranted
+          : DEFAULT_SETTINGS.puterConsentGranted,
       customSystemPrompt:
         typeof parsed.customSystemPrompt === 'string'
           ? parsed.customSystemPrompt

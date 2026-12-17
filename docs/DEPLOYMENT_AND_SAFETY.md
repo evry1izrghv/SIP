@@ -14,12 +14,13 @@
 2. `npm test`
 3. `npm run typecheck`
 4. `npm run build`
-5. Start `npm run dev` and verify `/`, `/api/health`, `/api/tools`, a local voice/text turn (when a server-side model key is configured), the demo confirm/cancel flow, and the Studio exports.
+5. Start `npm run dev` and verify `/`, `/api/health`, `/api/tools`, the demo confirm/cancel flow, and the Studio exports. For chat, test a server-key provider when configured or select Puter.js and explicitly accept its data-sharing notice first.
 6. Deploy a Vercel Preview and verify `/`, deep-link refresh, `/api/health`, `/api/tools`, `/api/chat/stream`, `/api/transcribe` size handling, and the static blueprint download. Do not promote a preview as part of routine validation.
 
 ## Secrets and integrations
 
-- Provider secrets belong only in the Vercel server environment or a local ignored `.env.local` file. Never use `VITE_` prefixes for provider keys.
+- Gemini and OpenAI provider secrets belong only in the Vercel server environment or a local ignored `.env.local` file. Never use `VITE_` prefixes for provider keys.
+- Optional Puter.js chat runs from the browser and does not use a Gemini/OpenAI key. It is blocked until a user opts in under Settings; the notice covers current chat text/transcripts, selected history, custom prompt, and included memory/RAG/demo context sent to Puter and its model provider. Speech-to-text remains a separate provider. If tools are enabled, tool arguments go to this app’s same-origin tools endpoint; weather lookups may pass a city name to Open-Meteo.
 - The app’s Firebase web configuration is intentionally public client configuration. Restrict its Google API key by allowed referrers/APIs, and configure Firebase Authentication / Google OAuth authorized domains and consent settings before using Drive upload on a new domain.
 - Drive upload requests a user-scoped `drive.file` permission and keeps the access token in memory. Do not persist OAuth tokens in local or session storage.
 - Local Python/Piper/Coqui tools are not automatically installed or available inside Vercel serverless functions. A capability should only show as available when its runtime is detected.
@@ -35,5 +36,5 @@
 
 - No real bank, UPI, payment, government, or law-enforcement integration exists in this repository.
 - The bank sandbox is client-side simulation with synthetic balances/transaction records. It cannot execute a live block, freeze, dispute, or refund.
-- The LLM system instruction is kept active even when a custom prompt is selected; memory, retrieved documents, and client-supplied demo context are treated as untrusted data.
+- The LLM system instruction is kept active even when a custom prompt is selected; memory, retrieved documents, tool outputs, and client-supplied demo context are treated as untrusted data.
 - In a real suspected fraud incident, prioritize the official 1930 helpline, cybercrime.gov.in, and verified bank channels. Do not ask users to share credentials or delay urgent guidance for extra questions.

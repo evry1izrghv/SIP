@@ -1,12 +1,13 @@
 import express from 'express';
 import type {Request, Response} from 'express';
-import type {LanguageMode, LlmProviderId, SttProviderId, TtsEngineMode, WhisperModelSize} from '../src/types';
+import type {LanguageMode, SttProviderId, TtsEngineMode, WhisperModelSize} from '../src/types';
 import {
   callLlmUnified,
   formatApiError,
   getGeminiClients,
   streamLlmUnified,
   type LlmTurnParams,
+  type ServerLlmProviderId,
 } from './llmProviders';
 import {
   getProviderCapabilities,
@@ -42,12 +43,15 @@ export function parseChatBody(body: Record<string, unknown>): LlmTurnParams | {e
   if (!rawMessage || rawMessage.length > 4000) {
     return {error: 'Please provide a message between 1 and 4000 characters.'};
   }
+  if (body.llmProvider === 'puter-gpt5-nano') {
+    return {error: 'Puter is a consented browser-side provider and cannot be routed through the server chat API.'};
+  }
   const message = detectSensitiveInput(rawMessage).redactedText;
 
   const language: LanguageMode =
     body.language === 'hi-IN' || body.language === 'en-IN' ? body.language : 'hinglish';
 
-  const llmProvider: LlmProviderId =
+  const llmProvider: ServerLlmProviderId =
     body.llmProvider === 'gemini-hydrogen' ||
     body.llmProvider === 'openai-gpt4o-mini' ||
     body.llmProvider === 'gemini-flash-lite'
@@ -106,7 +110,7 @@ export function parseChatBody(body: Record<string, unknown>): LlmTurnParams | {e
   };
 }
 
-function respondIfLlmApiKeyMissing(provider: LlmProviderId, res: Response): boolean {
+function respondIfLlmApiKeyMissing(provider: ServerLlmProviderId, res: Response): boolean {
   const keyName = provider === 'openai-gpt4o-mini' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
   if (process.env[keyName]?.trim()) return false;
 
@@ -233,7 +237,7 @@ export function createApiApp() {
       transcript?: string;
       promptA?: string;
       promptB?: string;
-      llmProvider?: LlmProviderId;
+      llmProvider?: ServerLlmProviderId;
     };
     const rawTranscript = typeof body.transcript === 'string' ? body.transcript.trim() : '';
     const rawPromptA = typeof body.promptA === 'string' ? body.promptA.trim() : '';
@@ -245,7 +249,7 @@ export function createApiApp() {
     const transcript = redactText(rawTranscript, 4000) ?? '';
     const promptA = redactText(rawPromptA, 2500) ?? '';
     const promptB = redactText(rawPromptB, 2500) ?? '';
-    const llmProvider: LlmProviderId =
+    const llmProvider: ServerLlmProviderId =
       body.llmProvider === 'gemini-hydrogen' ||
       body.llmProvider === 'openai-gpt4o-mini' ||
       body.llmProvider === 'gemini-flash-lite'

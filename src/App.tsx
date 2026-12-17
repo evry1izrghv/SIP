@@ -102,11 +102,14 @@ export default function App() {
     void fetchProviderCapabilities().then(setCapabilities);
   }, []);
 
-  const llmConfigured = capabilities.ok
-    ? settings.llmProvider === 'openai-gpt4o-mini'
-      ? capabilities.openaiConfigured
-      : capabilities.geminiConfigured
-    : null;
+  const llmConfigured =
+    settings.llmProvider === 'puter-gpt5-nano'
+      ? settings.puterConsentGranted
+      : capabilities.ok
+        ? settings.llmProvider === 'openai-gpt4o-mini'
+          ? capabilities.openaiConfigured
+          : capabilities.geminiConfigured
+        : null;
   const recentSavedContext = useMemo(
     () => (settings.saveHistoryLocally ? summarizeRecentSavedSessions(sessions, currentSessionId) : ''),
     [sessions, currentSessionId, settings.saveHistoryLocally],

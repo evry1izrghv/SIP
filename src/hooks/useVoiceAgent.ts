@@ -687,6 +687,10 @@ export function useVoiceAgent({
           memoryContext: memoryContext || undefined,
           ragContext: ragContext || undefined,
           useTools: activeSettings.useToolCalling,
+          puterConsentGranted:
+            activeSettings.llmProvider === 'puter-gpt5-nano'
+              ? activeSettings.puterConsentGranted
+              : undefined,
           fraudContext: {
             isFraud: fraudAssessment.isFraud,
             category: fraudAssessment.category,
