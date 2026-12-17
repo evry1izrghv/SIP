@@ -57,4 +57,23 @@ test('Safe math evaluator & server tool registry validate inputs without eval()'
   });
   assert.equal(upiTrace.status, 'ok');
   assert.ok(upiTrace.result.includes('1930'));
+
+  const lostPhone = await executeServerTool('lookup_upi_safety_protocol', {
+    category: 'lost_phone',
+  });
+  assert.equal(lostPhone.status, 'ok');
+  assert.ok(lostPhone.result.includes('suspend the SIM'));
+
+  const pendingUpi = await executeServerTool('lookup_upi_safety_protocol', {
+    category: 'pending_upi',
+  });
+  assert.equal(pendingUpi.status, 'ok');
+  assert.ok(pendingUpi.result.includes('Avoid paying again'));
+
+  const fraudGuidance = await executeServerTool('lookup_upi_safety_protocol', {
+    category: 'unauthorized_upi',
+  });
+  assert.equal(fraudGuidance.status, 'ok');
+  assert.ok(fraudGuidance.result.includes('Call 1930 promptly'));
+  assert.ok(!fraudGuidance.result.includes('first 60 minutes'));
 });

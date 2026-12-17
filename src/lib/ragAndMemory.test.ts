@@ -11,6 +11,9 @@ import {
   buildRagDocument,
   chunkDocumentText,
   createSeedRagDocumentsSync,
+  DEFAULT_RAG_GUIDES,
+  loadRagDocuments,
+  mergeDefaultRagDocuments,
   searchAndRerankRag,
 } from './ragEngine';
 import type {ChatMessage, ReferenceNote} from '../types';
@@ -37,6 +40,80 @@ test('Chunking and hybrid RAG retrieval return relevant RBI/1930 citations', asy
   const hits = await searchAndRerankRag('How to report unauthorized UPI debit on 1930 with UTR?', allDocs, 3);
   assert.ok(hits.length >= 1);
   assert.ok(hits[0].combinedScore > 0.2);
+});
+
+test('banking FAQ RAG covers lost phones, pending UPI, safe reporting, and refreshes old seeds', async () => {
+  const docs = createSeedRagDocumentsSync();
+  const faq = docs.find((doc) => doc.id === 'builtin-indian-banking-faq');
+  assert.ok(faq);
+  assert.ok(faq.rawText.includes('MERA PHONE KHO GAYA'));
+  assert.ok(faq.rawText.includes('do not promise a specific date'));
+
+  const lostPhoneHits = await searchAndRerankRag(
+    'Mera phone kho gaya, mobile chori ho gaya; how do I secure bank and UPI?',
+    docs,
+    4,
+  );
+  assert.ok(lostPhoneHits.some((hit) => /suspend the SIM|lost phone/i.test(hit.chunk.text)));
+
+  const pendingHits = await searchAndRerankRag(
+    'UPI payment pending, paisa kat gaya but receiver did not get it. What should I do?',
+    docs,
+    4,
+  );
+  assert.ok(pendingHits.some((hit) => /pending|transaction history/i.test(hit.chunk.text)));
+
+  const oldRbiGuide = {
+    ...docs.find((doc) => doc.id === 'builtin-rbi-zero-liability')!,
+    rawText: 'outdated stored banking advice',
+    chunks: [],
+  };
+  const customDoc = await buildRagDocument({
+    id: 'my-bank-note',
+    title: 'My bank note',
+    rawText: 'Use only my bank app for account-specific settings.',
+    sourceType: 'paste',
+    category: 'Custom',
+  });
+  const merged = mergeDefaultRagDocuments([oldRbiGuide, customDoc]);
+  assert.equal(
+    merged.find((doc) => doc.id === 'builtin-rbi-zero-liability')?.rawText,
+    DEFAULT_RAG_GUIDES.find((guide) => guide.id === 'builtin-rbi-zero-liability')?.rawText,
+  );
+  assert.ok(merged.some((doc) => doc.id === 'builtin-indian-banking-faq'));
+  assert.ok(merged.some((doc) => doc.id === 'my-bank-note'));
+
+  const storageKey = 'surakshavoice.rag.docs.v1';
+  const storage = new Map<string, string>([[storageKey, JSON.stringify([oldRbiGuide, customDoc])]]);
+  const originalWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => storage.set(key, value),
+      },
+    } as unknown as Window,
+  });
+  try {
+    const migrated = loadRagDocuments();
+    assert.equal(
+      migrated.find((doc) => doc.id === 'builtin-rbi-zero-liability')?.rawText,
+      DEFAULT_RAG_GUIDES.find((guide) => guide.id === 'builtin-rbi-zero-liability')?.rawText,
+    );
+    assert.ok(migrated.some((doc) => doc.id === 'builtin-indian-banking-faq'));
+    assert.ok(migrated.some((doc) => doc.id === 'my-bank-note'));
+
+    const persisted = JSON.parse(storage.get(storageKey) ?? '[]') as Array<{id: string}>;
+    assert.ok(persisted.some((doc) => doc.id === 'builtin-indian-banking-faq'));
+    assert.ok(persisted.some((doc) => doc.id === 'my-bank-note'));
+  } finally {
+    if (originalWindowDescriptor) {
+      Object.defineProperty(globalThis, 'window', originalWindowDescriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, 'window');
+    }
+  }
 });
 
 test('4-Tier Memory handles sliding window, overflow summary, fact extraction, and notes', () => {

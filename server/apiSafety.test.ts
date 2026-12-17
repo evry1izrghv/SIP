@@ -58,6 +58,8 @@ test('custom system prompts cannot remove core safety rules or trust retrieved i
   assert.ok(instruction.includes('UNTRUSTED REFERENCE TEXT'));
   assert.ok(instruction.includes('UNVERIFIED, CLIENT-GENERATED SIMULATION DATA'));
   assert.ok(instruction.includes('It has no live banking'));
+  assert.ok(instruction.includes('For balance, statement, transaction-status'));
+  assert.ok(instruction.includes('direct the caller to the bank’s official app'));
   assert.ok(instruction.includes('Never claim a real account was frozen'));
   assert.ok(instruction.includes('Never ask for or repeat a real OTP'));
 });

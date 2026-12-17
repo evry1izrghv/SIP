@@ -177,7 +177,7 @@ export const SERVER_TOOLS: ToolDefinition[] = [
   {
     name: 'lookup_upi_safety_protocol',
     description:
-      'Retrieve deterministic India-specific fraud response guidance (1930 helpline, NCRP portal, RBI zero liability, or digital arrest verification).',
+      'Retrieve safe, deterministic India-specific banking help for suspected UPI fraud, lost phone or card, pending payments, account access, and scam reports. Never performs a real bank action.',
     parameters: {
       type: 'object',
       properties: {
@@ -191,6 +191,12 @@ export const SERVER_TOOLS: ToolDefinition[] = [
             'qr_collect_scam',
             'digital_arrest',
             'fake_helpline',
+            'lost_phone',
+            'lost_card',
+            'pending_upi',
+            'wrong_transfer',
+            'account_access',
+            'bank_complaint',
           ],
         },
       },
@@ -200,54 +206,102 @@ export const SERVER_TOOLS: ToolDefinition[] = [
     handler: async (args) => {
       const category = typeof args.category === 'string' ? args.category : 'unauthorized_upi';
       const protocols: Record<string, {helpline: string; portal: string; steps: string[]}> = {
+        lost_phone: {
+          helpline: 'Your bank and mobile carrier through their official channels; call 1930 if an unauthorised debit occurred.',
+          portal: 'Use the device maker’s official find/lock service and your carrier’s official SIM-block process.',
+          steps: [
+            'From another trusted device, lock or wipe the lost phone and ask your carrier to suspend the SIM.',
+            'Contact your bank and UPI apps through official support to secure access and affected payment channels. Call 1930 promptly if money was taken.',
+          ],
+        },
+        lost_card: {
+          helpline: 'Your bank using the official app or verified number printed on the card/passbook.',
+          portal: 'Use the bank’s official app or branch to hotlist the card and request a replacement.',
+          steps: [
+            'Block or hotlist the lost card immediately through the bank’s official channel.',
+            'Review recent transactions and report any unauthorised debit to the bank; call 1930 if it is cyber fraud. Never share an OTP, PIN, or CVV.',
+          ],
+        },
+        pending_upi: {
+          helpline: 'The UPI app’s official transaction Help flow and your linked bank.',
+          portal: 'Check the transaction in the UPI app and use its Help/complaint option; NPCI information: https://www.npci.org.in/complaint-status.',
+          steps: [
+            'Check the transaction status in your UPI app history and use its official Help option if it is pending, failed, or debited without credit.',
+            'Avoid paying again until the status is clear. Contact the linked bank if unresolved; reversal times vary, so do not promise a fixed date.',
+          ],
+        },
+        wrong_transfer: {
+          helpline: 'Your sending bank and UPI app through official support.',
+          portal: 'Raise a formal dispute in the UPI app and provide the transaction ID/UTR directly to the bank.',
+          steps: [
+            'Contact the sending bank and UPI app immediately with the transaction ID/UTR and request a formal dispute.',
+            'A completed transfer is not guaranteed to be reversible. Ignore recovery agents requesting a fee, OTP, PIN, or screen sharing.',
+          ],
+        },
+        account_access: {
+          helpline: 'Your bank’s official app, verified phone number, or branch.',
+          portal: 'Only the bank can confirm why an account is locked/frozen or restore access.',
+          steps: [
+            'Ask your bank through an official channel why access is blocked and what verified steps or documents are needed.',
+            'Do not share OTPs, PINs, CVV, passwords, or remote-access permissions. SurakshaVoice cannot unlock or freeze a real account.',
+          ],
+        },
+        bank_complaint: {
+          helpline: 'First use your bank’s official complaint channel and keep its acknowledgement.',
+          portal: 'If unresolved or unsatisfactory, check eligibility and current timelines at https://cms.rbi.org.in.',
+          steps: [
+            'Lodge the complaint with the bank first and save the acknowledgement/reference number.',
+            'If no reply arrives within the applicable timeline or the reply is unsatisfactory, check current RBI Integrated Ombudsman eligibility before filing through CMS.',
+          ],
+        },
         unauthorized_upi: {
           helpline: '1930',
           portal: 'https://cybercrime.gov.in',
           steps: [
-            'Call 1930 within the first 60 minutes with the 12-digit UTR number.',
-            'Report immediately to your bank fraud desk to initiate a freeze/lien request.',
-            'File the formal NCRP report on cybercrime.gov.in.',
+            'Call 1930 promptly and report at https://cybercrime.gov.in. Keep the transaction ID/UTR, date, time, amount, and evidence ready for official channels.',
+            'Contact your bank through its official app, card/passbook number, or verified website to report the debit and ask how to secure affected channels.',
+            'An acknowledgement does not guarantee a freeze or recovery. Never share an OTP, PIN, CVV, or password with this assistant or a caller.',
           ],
         },
         otp_pin_phishing: {
           helpline: '1930',
           portal: 'https://cybercrime.gov.in',
           steps: [
-            'Disable UPI/cards immediately inside your official banking app.',
-            'Never share any fresh OTP or reset PIN on phone calls.',
-            'Report the transaction on 1930 and cybercrime.gov.in.',
+            'Do not share the OTP, PIN, or password. If credentials were exposed, contact your bank through its official channel to secure the account and payment channels.',
+            'If an unauthorised debit occurred, call 1930 promptly and report it at https://cybercrime.gov.in.',
+            'Use a trusted device and never install remote-access software at a caller’s request.',
           ],
         },
         remote_access_scam: {
           helpline: '1930',
           portal: 'https://cybercrime.gov.in',
           steps: [
-            'Disconnect internet/Wi-Fi and uninstall remote-access apps like AnyDesk or TeamViewer immediately.',
-            'Report any unauthorized debit to 1930 and your bank using another safe phone.',
+            'End the call, disconnect the affected device from the internet, and do not use it for banking while it may be compromised.',
+            'From another trusted device, contact your bank through its official channel. Revoke or remove remote-access software before using the affected device again; report an unauthorised debit to 1930 promptly.',
           ],
         },
         qr_collect_scam: {
           helpline: '1930',
           portal: 'https://cybercrime.gov.in',
           steps: [
-            'Remember UPI PIN is only for sending money, never for receiving refunds.',
-            'Decline pending collect requests and report any lost amount on 1930.',
+            'Receiving money does not require scanning a QR code or entering a UPI PIN. A collect request asks you to authorise a payment.',
+            'Approve only a request you initiated after checking the recipient and amount. If an unauthorised debit occurred, contact your bank and 1930 promptly.',
           ],
         },
         digital_arrest: {
           helpline: '1930',
           portal: 'https://cybercrime.gov.in',
           steps: [
-            'Indian police, CBI, ED, or TRAI never conduct digital arrests over video calls or ask for money.',
-            'Disconnect the video call immediately and report the caller number on 1930 or Sanchar Saathi Chakshu.',
+            'Treat calls claiming to place you under “digital arrest,” especially demands to transfer money or join a video call, as scams. Do not pay or share banking details.',
+            'End the call and independently verify any law-enforcement claim through official channels. Report a financial loss to your bank and 1930 promptly.',
           ],
         },
         fake_helpline: {
           helpline: '1930',
           portal: 'https://cybercrime.gov.in',
           steps: [
-            'Only use verified customer care numbers from your bank card back or RBI official site.',
-            'Stop communicating with the search-engine number and dial 1930 immediately.',
+            'Use contact details inside your bank’s official app, on your card or passbook, or on the bank’s verified website. Do not trust search ads or caller-supplied numbers.',
+            'If money was taken or credentials were exposed, contact the bank through an official channel and report the cyber fraud to 1930.',
           ],
         },
       };

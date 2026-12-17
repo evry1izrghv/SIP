@@ -14,8 +14,8 @@ SurakshaVoice is a voice-first safety assistant for people in India. This versio
 - React 19 + TypeScript + Vite progressive web app, optimized for mobile voice use.
 - Browser speech recognition/synthesis and optional server-side Gemini, OpenAI, ElevenLabs, gTTS, Piper, and Coqui speech adapters.
 - Deterministic fraud triage and an explicitly synthetic two-step bank demo.
-- Local conversation history, structured memory, retrieval grounding, and offline-friendly safety resources.
-- Engineering Studio: DSP/Mel analysis, voice state and tool panels, benchmarks/evaluation, report and beginner-guide exports, and optional Google Drive report upload.
+- Local conversation history, structured memory, retrieval grounding, and built-in India-specific banking/UPI FAQs. The assistant cannot access real accounts or execute bank actions.
+- Engineering Studio: interactive RAG, DSP/Mel analysis, voice state and tool panels, benchmarks/evaluation, and architecture labs. The Final Report & Drive tab is not included in the app UI.
 - Express API for local development; the same API routes run as a Vercel serverless function.
 
 ## Requirements and local setup
@@ -47,8 +47,7 @@ The repo includes `vercel.json` and `api/[...path].ts`. Vercel builds the Vite a
 1. Use Node 22.12+ and `npm ci` as the install command.
 2. Use `npm run build` and `dist` as the output directory.
 3. Add provider credentials (for example `GEMINI_API_KEY`) as Vercel **server-side** environment variables. Never put them in Vite/client variables.
-4. Configure the Firebase/Google OAuth app and authorized domains before enabling the optional Drive upload feature. The Firebase web config in the repo is public client configuration, not a server secret; restrict its API key and OAuth origins in the Firebase/Google Cloud console.
-5. Create a **Preview** deployment first. The production alias should only be promoted after the preview has been reviewed.
+4. Create a **Preview** deployment first. The production alias should only be promoted after the preview has been reviewed.
 
 API endpoints have request-size limits, input bounds, server-side credential masking, response security headers, and best-effort in-memory rate limits. Serverless instances do not share that in-memory limiter; production deployments that expose paid AI keys should also enable Vercel Firewall or a shared rate-limiting service and monitor provider spend.
 

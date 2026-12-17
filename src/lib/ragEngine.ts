@@ -11,24 +11,58 @@ export const DEFAULT_RAG_GUIDES: Array<{
 }> = [
   {
     id: 'builtin-rbi-zero-liability',
-    title: 'RBI Zero Liability & Reporting Window Guide',
+    title: 'RBI Customer Liability & Bank Complaint Guide',
     category: 'RBI Guidelines',
     rawText:
-      'Under RBI circular on Limiting Liability of Customers in Unauthorised Electronic Banking Transactions, a customer has zero liability when unauthorised transactions occur due to third-party breach where the deficiency lies neither with the bank nor with the customer, provided the customer notifies the bank within three working days of receiving communication from the bank. Reporting within four to seven working days limits liability depending on account type, whereas reporting immediately within the first 60 minutes enables bank fraud desks to place lien holds via NPCI and 1930.',
+      'RBI customer-liability guidance depends on the circumstances, including whether a bank deficiency, third-party breach, or customer negligence was involved and when the bank was notified. Report an unauthorised electronic transaction to the bank immediately using its official channel and keep the complaint acknowledgement. Do not promise zero liability, a refund, or a fixed resolution time: the bank must assess the facts under the current applicable RBI directions and its policy. If the bank does not resolve a service complaint or its reply is unsatisfactory, check the current RBI Integrated Ombudsman Scheme and file through the official CMS portal only when eligible. Sources: RBI customer-protection circular https://www.rbi.org.in/commonman/english/scripts/Notification.aspx?Id=2336 and RBI Integrated Ombudsman Scheme FAQs https://www.rbi.org.in/commonperson/english/scripts/FAQs.aspx?Id=3407.',
   },
   {
     id: 'builtin-i4c-1930-ncrp',
-    title: 'I4C 1930 Helpline & Golden Hour Freeze Workflow',
+    title: 'I4C 1930 Helpline & Cyber-Fraud Reporting',
     category: '1930 Cybercrime',
     rawText:
-      'India operates the 1930 National Cybercrime Helpline and the cybercrime.gov.in NCRP portal under the Indian Cyber Crime Coordination Centre (I4C). During the Golden Hour immediately after unauthorised UPI debit, callers should provide the twelve-digit UTR transaction reference number, victim bank name, debited amount, timestamp, and suspected fraudster VPA or phone number. Once 1930 generates a Citizen Financial Cyber Fraud Reporting acknowledgement ticket, receiving banks trace hop-by-hop beneficiary transfers and place temporary debit lien holds.',
+      'For suspected financial cyber fraud in India, call the National Cyber Crime Helpline 1930 promptly and use the official National Cyber Crime Reporting Portal at https://cybercrime.gov.in. Contact the bank or payment provider separately through its official app, card, passbook, branch, or verified website. Keep the bank or wallet name, transaction ID or UTR, date and time, amount, and evidence ready for those official channels; never provide an OTP, UPI PIN, ATM PIN, CVV, or password to this assistant. A complaint acknowledgement does not guarantee that a transaction will be frozen or money recovered; police and financial institutions determine next steps. Sources: https://cybercrime.gov.in and https://cybercrime.gov.in/Webform/Crime_AuthoLogin.aspx.',
   },
   {
     id: 'builtin-npci-upi-safety',
-    title: 'NPCI UPI Fraud Patterns & PIN Safety Rules',
+    title: 'NPCI UPI Payments, Disputes & PIN Safety',
     category: 'UPI Safety',
     rawText:
-      'UPI PIN is strictly required only for sending money or approving a debit collect request, never for receiving money or cashback. Common Indian payment scams include collect-request spoofing, QR code scan-to-receive tricks, remote-access apps like AnyDesk or TeamViewer masquerading as KYC updates, fake customer-care numbers scraped from search results, and digital arrest intimidation calls impersonating CBI, TRAI, or police officers. Indian authorities and RBI never conduct arrests over video calls or ask citizens to transfer funds to verification accounts.',
+      'A UPI PIN is secret and authorises a payment or debit in the UPI app; never tell it to a caller, bank agent, or AI assistant. Receiving money does not require entering a UPI PIN or scanning a QR code. Treat a collect request as a request to pay: approve only if you initiated it and verified the recipient and amount. For a pending, failed, or disputed payment, check the transaction in the UPI app and use its official Help or complaint option; contact the linked bank for a suspected fraud. Do not promise a fixed reversal time or that a successful transfer can be reversed. Sources: NPCI complaint status https://www.npci.org.in/complaint-status and BHIM FAQs https://upi.npci.org.in/static/faq/en_US.',
+  },
+  {
+    id: 'builtin-indian-banking-faq',
+    title: 'Common Indian Banking & UPI FAQs',
+    category: 'Banking FAQ',
+    rawText: `CHECK BALANCE, MINI STATEMENT, OR ACCOUNT STATUS: This assistant cannot access your real bank account. Check only in your bank's official app, net banking, ATM, passbook, or verified channel. Do not send account numbers, card numbers, OTPs, or PINs here.
+
+MY PHONE IS LOST, MERA PHONE KHO GAYA, OR MOBILE CHORI HO GAYA: From another trusted device, use the phone maker's official find/lock/wipe service and ask your mobile carrier to suspend the SIM. Contact your bank and UPI apps through official support to secure access and block affected payment instruments. Change passwords from a trusted device. If you see an unauthorised debit, contact the bank and call 1930 promptly.
+
+UPI PAYMENT IS PENDING, FAILED, OR MONEY WAS DEBITED BUT THE OTHER PERSON DID NOT RECEIVE IT: Check the transaction status in the UPI app's transaction history and use its official Help or complaint option. Avoid paying again until the first transaction's status is clear. If it remains unresolved, contact the linked bank with the transaction ID or UTR. Reversal timelines depend on the transaction and provider; do not promise a specific date.
+
+I SENT MONEY TO THE WRONG UPI ID, OR I SEE A DUPLICATE DEBIT: Contact the sending bank and UPI app immediately through official support, give them the transaction ID or UTR, and raise a formal dispute. Do not trust recovery agents who ask for a fee, OTP, UPI PIN, or screen sharing. A completed payment is not guaranteed to be reversible.
+
+I SEE AN UNKNOWN UPI OR CARD DEBIT, OR I WAS SCAMMED: Contact your bank immediately through its official app or verified number and ask how to secure the affected channel. Call 1930 and report on https://cybercrime.gov.in. Keep transaction details ready for the bank or official portal, not this assistant. No assistant can promise a freeze, refund, or recovery.
+
+QR CODE, COLLECT REQUEST, CASHBACK, OR REFUND: Do not scan a QR code or enter a UPI PIN to receive money. A collect request asks you to authorise a payment; approve only a request you initiated after checking the recipient and amount. Never share OTPs or PINs.
+
+I FORGOT MY UPI PIN OR NEED TO RESET IT: Use the reset flow inside your official UPI app or contact your bank using its verified channel. Do not tell the old or new PIN to anyone. Never paste an OTP or card data into this assistant.
+
+MY DEBIT OR CREDIT CARD IS LOST: Use the bank's official app or the verified number printed on the card or passbook to block or hotlist it immediately and request the bank's replacement process. Review transactions and report unauthorised activity to the bank; call 1930 if it is cyber fraud.
+
+MY BANK ACCOUNT IS BLOCKED, FROZEN, OR LOCKED: Only the bank can confirm the reason or restore access. Contact the bank using its official app, verified phone number, or branch and ask what documents or steps are required. This assistant cannot unlock or freeze a real account.
+
+I RECEIVED A KYC UPDATE LINK OR CALL: Do not open an unverified link, install an app, share OTP/PIN/CVV/password, or grant screen sharing. Start KYC only from the bank's official app, website typed by you, or branch. If credentials were exposed or money moved, contact the bank and 1930 immediately.
+
+I CHANGED MY PHONE NUMBER OR GOT A NEW PHONE: Follow the bank's official re-registration process and secure the old SIM and device first. Do not share OTPs with anyone. Contact the bank directly if the old number is unavailable or the account is locked.
+
+WHAT IS MY BANK'S CUSTOMER-CARE NUMBER? Do not rely on search ads, social-media posts, or numbers sent by callers. Use the number inside the official banking app, on the card or passbook, or on the bank's official website. Bank contact details can change; verify them before calling.
+
+HOW DO I COMPLAIN ABOUT BANK SERVICE? First lodge a complaint with the bank and save its acknowledgement. If the bank's reply is unsatisfactory or no reply arrives within the applicable RBI/NPCI timeline, check eligibility and the current RBI Integrated Ombudsman Scheme at https://cms.rbi.org.in. Filing directly with RBI before approaching the bank may be rejected.
+
+LOAN, EMI, INTEREST, FEES, CASH/WITHDRAWAL LIMIT, CHEQUE, OR ACCOUNT-SPECIFIC QUESTION: Rules vary by bank, account, product, and current policy. Check your bank's official schedule or contact the bank; this assistant must not guess account-specific balances, fees, status, limits, or eligibility.
+
+Official references: NPCI complaint status https://www.npci.org.in/complaint-status; BHIM FAQ https://upi.npci.org.in/static/faq/en_US; RBI customer protection https://www.rbi.org.in/commonman/english/scripts/Notification.aspx?Id=2336; RBI Ombudsman FAQs https://www.rbi.org.in/commonperson/english/scripts/FAQs.aspx?Id=3407; I4C https://cybercrime.gov.in.`,
   },
 ];
 
@@ -226,6 +260,25 @@ export function createSeedRagDocumentsSync(): RagDocument[] {
   });
 }
 
+export function mergeDefaultRagDocuments(storedDocs: RagDocument[]): RagDocument[] {
+  const defaults = createSeedRagDocumentsSync();
+  const defaultsById = new Map(defaults.map((doc) => [doc.id, doc]));
+  const seen = new Set<string>();
+  const merged = storedDocs.map((stored) => {
+    const current = defaultsById.get(stored.id);
+    if (!current) return stored;
+    seen.add(stored.id);
+    return stored.sourceType === 'builtin' && stored.rawText !== current.rawText
+      ? current
+      : stored;
+  });
+
+  for (const current of defaults) {
+    if (!seen.has(current.id)) merged.push(current);
+  }
+  return merged;
+}
+
 export function loadRagDocuments(): RagDocument[] {
   if (typeof window === 'undefined') return createSeedRagDocumentsSync();
   try {
@@ -237,9 +290,17 @@ export function loadRagDocuments(): RagDocument[] {
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      return createSeedRagDocumentsSync();
+      const seeded = createSeedRagDocumentsSync();
+      window.localStorage.setItem(RAG_DOCS_KEY, JSON.stringify(seeded));
+      return seeded;
     }
-    return parsed as RagDocument[];
+
+    const stored = parsed as RagDocument[];
+    const merged = mergeDefaultRagDocuments(stored);
+    if (merged.length !== stored.length || merged.some((doc, index) => doc !== stored[index])) {
+      window.localStorage.setItem(RAG_DOCS_KEY, JSON.stringify(merged));
+    }
+    return merged;
   } catch {
     return createSeedRagDocumentsSync();
   }
