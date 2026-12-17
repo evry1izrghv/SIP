@@ -266,6 +266,27 @@ export async function call_llm(
   };
 }
 
+async function readStreamFailure(res: Response, fallback: string): Promise<string> {
+  let responseText = '';
+  try {
+    responseText = await res.text();
+  } catch {
+    // Keep the HTTP status as a useful fallback if the response body cannot be read.
+  }
+
+  if (responseText.trim()) {
+    try {
+      const payload = JSON.parse(responseText) as {error?: unknown; message?: unknown};
+      if (typeof payload.error === 'string' && payload.error.trim()) return payload.error;
+      if (typeof payload.message === 'string' && payload.message.trim()) return payload.message;
+    } catch {
+      if (!responseText.trimStart().startsWith('<')) return responseText.trim().slice(0, 220);
+    }
+  }
+
+  return `${fallback} (HTTP ${res.status}).`;
+}
+
 export async function call_llm_stream(
   params: CallLlmParams,
   onDelta: (partialText: string, delta: string, elapsedMs: number) => void,
@@ -280,8 +301,12 @@ export async function call_llm_stream(
   });
 
   if (!res.ok || !res.body) {
-    const fallbackErr = await res.json().catch(() => ({error: 'Streaming failed'}));
-    throw new Error((fallbackErr as {error?: string}).error || 'Streaming failed');
+    throw new Error(await readStreamFailure(res, 'Streaming request failed'));
+  }
+
+  const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';
+  if (contentType && !contentType.includes('text/event-stream')) {
+    throw new Error(await readStreamFailure(res, 'Unexpected response from the streaming API'));
   }
 
   const reader = res.body.getReader();
@@ -342,8 +367,11 @@ export async function call_llm_stream(
     }
   }
 
+  const reply = fullReply.trim();
+  if (!reply) throw new Error('The AI service returned an empty response. Please try again.');
+
   return {
-    reply: fullReply.trim(),
+    reply,
     latencyMs: serverLatency || Math.round(performance.now() - start),
     ttftMs: ttftMs || Math.round(performance.now() - start),
     providerLabel,

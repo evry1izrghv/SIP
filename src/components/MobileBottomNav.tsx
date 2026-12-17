@@ -1,4 +1,4 @@
-import {FileText, History, Mic, Settings, ShieldAlert} from 'lucide-react';
+import {FlaskConical, History, Mic, Settings, ShieldAlert} from 'lucide-react';
 import type {AppView} from '../types';
 
 interface MobileBottomNavProps {
@@ -10,7 +10,7 @@ const TABS: Array<{id: AppView; label: string; Icon: typeof Mic}> = [
   {id: 'assistant', label: 'Voice', Icon: Mic},
   {id: 'history', label: 'History', Icon: History},
   {id: 'fraud-help', label: '1930 Help', Icon: ShieldAlert},
-  {id: 'studio', label: 'Report', Icon: FileText},
+  {id: 'studio', label: 'Labs', Icon: FlaskConical},
   {id: 'settings', label: 'Settings', Icon: Settings},
 ];
 

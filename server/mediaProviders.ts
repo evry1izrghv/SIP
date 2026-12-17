@@ -49,9 +49,9 @@ export async function getProviderCapabilities(): Promise<ProviderCapabilities> {
 
   return {
     ok: true,
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
-    openaiConfigured: Boolean(process.env.OPENAI_API_KEY),
-    elevenlabsConfigured: Boolean(process.env.ELEVENLABS_API_KEY),
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    openaiConfigured: Boolean(process.env.OPENAI_API_KEY?.trim()),
+    elevenlabsConfigured: Boolean(process.env.ELEVENLABS_API_KEY?.trim()),
     pythonAvailable: cachedPythonInfo.pythonAvailable,
     fasterWhisperAvailable: cachedPythonInfo.fasterWhisperAvailable,
     piperConfigured: Boolean(piperBin && piperModel && fs.existsSync(piperBin) && fs.existsSync(piperModel)),

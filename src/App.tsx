@@ -79,7 +79,7 @@ export default function App() {
     loadLatencyMetrics(),
   );
   const [capabilities, setCapabilities] = useState<ProviderCapabilities>({
-    ok: true,
+    ok: false,
     geminiConfigured: false,
     openaiConfigured: false,
     elevenlabsConfigured: false,
@@ -89,7 +89,6 @@ export default function App() {
     coquiConfigured: false,
     gttsServerAvailable: false,
   });
-  const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
   const [showIOSInstallModal, setShowIOSInstallModal] = useState(false);
 
   const isOnline = useOnlineStatus();
@@ -99,13 +98,14 @@ export default function App() {
   currentSessionIdRef.current = currentSessionId;
 
   useEffect(() => {
-    void fetchProviderCapabilities().then((caps) => {
-      setCapabilities(caps);
-      if (caps.ok) {
-        setGeminiConfigured(caps.geminiConfigured);
-      }
-    });
+    void fetchProviderCapabilities().then(setCapabilities);
   }, []);
+
+  const llmConfigured = capabilities.ok
+    ? settings.llmProvider === 'openai-gpt4o-mini'
+      ? capabilities.openaiConfigured
+      : capabilities.geminiConfigured
+    : null;
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -311,7 +311,8 @@ export default function App() {
             activeFraudAssessment={activeFraudAssessment}
             demoBankState={demoBankState}
             isOnline={isOnline}
-            geminiConfigured={geminiConfigured}
+            llmProvider={settings.llmProvider}
+            llmConfigured={llmConfigured}
             onLanguageChange={handleLanguageChange}
             onOrbPress={startListening}
             onStopAll={stopAll}

@@ -139,13 +139,6 @@ export function DemoBankCard({
         </div>
       </div>
 
-      <p
-        data-testid="demo-only-notice"
-        className="mt-2 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-[11px] leading-relaxed text-amber-950"
-      >
-        <strong>DEMO ONLY:</strong> No bank is connected. Account and transaction data are synthetic; any freeze or dispute changes this demo screen only.
-      </p>
-
       {/* Expandable Controls & Simulated Bank Sandbox */}
       {isExpanded && (
         <div className="mt-3 space-y-2.5 border-t border-slate-200/60 pt-3">

@@ -106,6 +106,17 @@ export function parseChatBody(body: Record<string, unknown>): LlmTurnParams | {e
   };
 }
 
+function respondIfLlmApiKeyMissing(provider: LlmProviderId, res: Response): boolean {
+  const keyName = provider === 'openai-gpt4o-mini' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+  if (process.env[keyName]?.trim()) return false;
+
+  res.status(503).json({
+    error: `${keyName} is not configured on the server. Set it as a server-side environment variable and redeploy.`,
+    code: 'MISSING_API_KEY',
+  });
+  return true;
+}
+
 export function createApiApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -162,6 +173,7 @@ export function createApiApp() {
       res.status(400).json({error: parsed.error, code: 'INVALID_INPUT'});
       return;
     }
+    if (respondIfLlmApiKeyMissing(parsed.llmProvider, res)) return;
     try {
       const output = await callLlmUnified(parsed);
       if (!output.reply) {
@@ -184,6 +196,7 @@ export function createApiApp() {
       res.status(400).json({error: parsed.error, code: 'INVALID_INPUT'});
       return;
     }
+    if (respondIfLlmApiKeyMissing(parsed.llmProvider, res)) return;
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -243,6 +256,7 @@ export function createApiApp() {
       res.status(400).json({error: 'transcript, promptA, and promptB are required.'});
       return;
     }
+    if (respondIfLlmApiKeyMissing(llmProvider, res)) return;
 
     try {
       const [resultA, resultB] = await Promise.all([

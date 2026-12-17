@@ -21,6 +21,7 @@ import type {
   DemoBankState,
   FraudAssessment,
   LanguageMode,
+  LlmProviderId,
   VoiceState,
 } from '../types';
 import {DemoBankCard} from './DemoBankCard';
@@ -43,7 +44,8 @@ interface AssistantViewProps {
   activeFraudAssessment: FraudAssessment;
   demoBankState: DemoBankState;
   isOnline: boolean;
-  geminiConfigured: boolean | null;
+  llmProvider: LlmProviderId;
+  llmConfigured: boolean | null;
   onLanguageChange: (lang: LanguageMode) => void;
   onOrbPress: () => void;
   onStopAll: () => void;
@@ -113,7 +115,8 @@ export function AssistantView({
   activeFraudAssessment,
   demoBankState,
   isOnline,
-  geminiConfigured,
+  llmProvider,
+  llmConfigured,
   onLanguageChange,
   onOrbPress,
   onStopAll,
@@ -334,11 +337,11 @@ export function AssistantView({
             aria-label="Conversation transcript and input"
             className="flex min-h-[320px] lg:min-h-[420px] flex-col rounded-3xl border border-white/80 glass-surface overflow-hidden"
           >
-            {(!isOnline || geminiConfigured === false) && (
-              <div className="border-b border-amber-200/80 bg-amber-50/90 px-5 py-2.5 text-xs text-amber-900">
+            {(!isOnline || llmConfigured === false) && (
+              <div className="border-b border-amber-200/80 bg-amber-50/90 px-5 py-2.5 text-xs leading-relaxed text-amber-900">
                 {!isOnline
                   ? 'Offline mode — 1930 guidance & local history work without internet.'
-                  : 'Add GEMINI_API_KEY in Secrets to enable live AI replies.'}
+                  : `Live ${llmProvider === 'openai-gpt4o-mini' ? 'OpenAI' : 'Gemini'} is not configured. Set ${llmProvider === 'openai-gpt4o-mini' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY'} as a server-side Vercel environment variable, then redeploy. Never paste API keys into this app.`}
               </div>
             )}
 
