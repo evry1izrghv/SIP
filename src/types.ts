@@ -37,7 +37,6 @@ export type FraudCategory =
 export type AppView = 'assistant' | 'history' | 'fraud-help' | 'studio' | 'settings' | 'safety';
 
 export type StudioTab =
-  | 'report'
   | 'rag'
   | 'tools-prompts'
   | 'normalise-g2p'

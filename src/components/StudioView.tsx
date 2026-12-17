@@ -2,7 +2,6 @@ import {
   Activity,
   BookOpen,
   Database,
-  FileText,
   FlaskConical,
   Sparkles,
   Wrench,
@@ -14,9 +13,6 @@ import type {
   RagDocument,
   StudioTab,
 } from '../types';
-const ProjectReportPanel = lazy(() =>
-  import('./studio/ProjectReportPanel').then((module) => ({default: module.ProjectReportPanel})),
-);
 const RagPanel = lazy(() => import('./studio/RagPanel').then((module) => ({default: module.RagPanel})));
 const ToolsPromptsPanel = lazy(() =>
   import('./studio/ToolsPromptsPanel').then((module) => ({default: module.ToolsPromptsPanel})),
@@ -43,7 +39,6 @@ interface StudioViewProps {
 }
 
 const STUDIO_TABS: Array<{id: StudioTab; label: string; Icon: typeof Database}> = [
-  {id: 'report', label: 'Final Report & Drive', Icon: FileText},
   {id: 'rag', label: 'RAG Pipeline', Icon: Database},
   {id: 'tools-prompts', label: 'Tools & Prompts', Icon: Wrench},
   {id: 'normalise-g2p', label: 'Normalise & G2P', Icon: Sparkles},
@@ -59,17 +54,17 @@ export function StudioView({
   latencyRecords,
   onClearLatency,
 }: StudioViewProps) {
-  const [activeTab, setActiveTab] = useState<StudioTab>('report');
+  const [activeTab, setActiveTab] = useState<StudioTab>('rag');
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 pt-5 pb-24 md:py-8 space-y-5">
       <div className="space-y-3">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Final Report & Engineering Lab
+            Engineering Lab
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-slate-600">
-            9-section SIP 2026 report with Google Drive export, plus interactive RAG, DSP, G2P, and evaluation labs.
+            Hands-on labs for RAG, speech processing, tools, evaluation, and system architecture.
           </p>
         </div>
 
@@ -102,7 +97,6 @@ export function StudioView({
           </div>
         }
       >
-        {activeTab === 'report' && <ProjectReportPanel />}
         {activeTab === 'rag' && (
           <RagPanel documents={ragDocuments} onUpdateDocuments={onUpdateRagDocuments} />
         )}
