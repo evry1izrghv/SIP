@@ -10,7 +10,8 @@ const baseParams = {
   puterConsentGranted: true,
 };
 
-test('Puter is optional and consent is off by default while Gemini remains selected', () => {
+test('local saved-answer mode is the demo default while Gemini remains available and Puter consent stays off', () => {
+  assert.equal(DEFAULT_SETTINGS.localQaMode, true);
   assert.equal(DEFAULT_SETTINGS.llmProvider, 'gemini-flash-lite');
   assert.equal(DEFAULT_SETTINGS.puterConsentGranted, false);
 });

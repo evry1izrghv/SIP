@@ -15,6 +15,7 @@ import {
 import {useEffect, useRef, useState} from 'react';
 import type {FormEvent} from 'react';
 import {FRAUD_CATEGORY_LABELS, getDeterministicGuidance} from '../lib/fraudWorkflow';
+import type {LocalQaEntry} from '../lib/localQa';
 import type {
   ChatMessage,
   DemoBankId,
@@ -44,6 +45,8 @@ interface AssistantViewProps {
   activeFraudAssessment: FraudAssessment;
   demoBankState: DemoBankState;
   isOnline: boolean;
+  localQaMode: boolean;
+  localQaEntries: LocalQaEntry[];
   llmProvider: LlmProviderId;
   llmConfigured: boolean | null;
   onLanguageChange: (lang: LanguageMode) => void;
@@ -115,6 +118,8 @@ export function AssistantView({
   activeFraudAssessment,
   demoBankState,
   isOnline,
+  localQaMode,
+  localQaEntries,
   llmProvider,
   llmConfigured,
   onLanguageChange,
@@ -151,6 +156,10 @@ export function AssistantView({
   const guidance = activeFraudAssessment.isFraud
     ? getDeterministicGuidance(activeFraudAssessment.category, language)
     : null;
+  const localQuickQuestions = [
+    ...localQaEntries.filter((entry) => entry.id.startsWith('custom-')),
+    ...localQaEntries.filter((entry) => !entry.id.startsWith('custom-')),
+  ].slice(0, 6);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -337,7 +346,11 @@ export function AssistantView({
             aria-label="Conversation transcript and input"
             className="flex min-h-[320px] lg:min-h-[420px] flex-col rounded-3xl border border-white/80 glass-surface overflow-hidden"
           >
-            {(!isOnline || llmConfigured === false) && (
+            {localQaMode ? (
+              <div className="border-b border-emerald-200/80 bg-emerald-50/90 px-5 py-2.5 text-xs leading-relaxed text-emerald-900">
+                Local saved-answer mode is on. Tap a sample question or speak/type; chat replies do not need an API key or Vercel route.
+              </div>
+            ) : (!isOnline || llmConfigured === false) && (
               <div className="border-b border-amber-200/80 bg-amber-50/90 px-5 py-2.5 text-xs leading-relaxed text-amber-900">
                 {!isOnline
                   ? 'Offline mode — 1930 guidance & local history work without internet.'
@@ -365,20 +378,39 @@ export function AssistantView({
                     Bol kar poochein — ya tap karein
                   </h2>
 
+                  {localQaMode && (
+                    <p className="mt-1 text-xs text-emerald-800">
+                      Yeh saved sawal bina API key ke turant answer honge:
+                    </p>
+                  )}
                   <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {QUICK_ACTIONS.map(({label, prompt, Icon}) => (
-                      <button
-                        key={label}
-                        type="button"
-                        onClick={() => onSendMessage(prompt)}
-                        className="flex min-h-[52px] items-center gap-3 rounded-2xl border border-white/90 bg-white/70 px-4 py-3 text-left text-sm font-medium text-slate-800 transition-all hover:bg-white hover:shadow-sm"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-blue-700">
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span className="truncate">{label}</span>
-                      </button>
-                    ))}
+                    {localQaMode
+                      ? localQuickQuestions.map((entry) => (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            onClick={() => onSendMessage(entry.question)}
+                            className="flex min-h-[52px] items-center gap-3 rounded-2xl border border-white/90 bg-white/70 px-4 py-3 text-left text-sm font-medium text-slate-800 transition-all hover:bg-white hover:shadow-sm"
+                          >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-700">
+                              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="line-clamp-2">{entry.question}</span>
+                          </button>
+                        ))
+                      : QUICK_ACTIONS.map(({label, prompt, Icon}) => (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => onSendMessage(prompt)}
+                            className="flex min-h-[52px] items-center gap-3 rounded-2xl border border-white/90 bg-white/70 px-4 py-3 text-left text-sm font-medium text-slate-800 transition-all hover:bg-white hover:shadow-sm"
+                          >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-blue-700">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="truncate">{label}</span>
+                          </button>
+                        ))}
                   </div>
                 </div>
               ) : (

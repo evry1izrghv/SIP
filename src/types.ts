@@ -141,6 +141,7 @@ export interface AppSettings {
   language: LanguageMode;
   sttProvider: SttProviderId;
   whisperModelSize: WhisperModelSize;
+  localQaMode: boolean;
   llmProvider: LlmProviderId;
   ttsMode: TtsEngineMode;
   browserVoiceName: string;

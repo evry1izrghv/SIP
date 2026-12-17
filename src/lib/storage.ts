@@ -1,13 +1,16 @@
 import type {AppSettings, ConversationSession, LatencyMetricRecord} from '../types';
+import type {LocalQaEntry} from './localQa';
 
 const SETTINGS_KEY = 'surakshavoice.settings.v2';
 const SESSIONS_KEY = 'surakshavoice.sessions.v1';
 const METRICS_KEY = 'surakshavoice.metrics.v1';
+const LOCAL_QA_KEY = 'surakshavoice.local.qa.v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'hinglish',
   sttProvider: 'browser-speech',
   whisperModelSize: 'base.en',
+  localQaMode: true,
   llmProvider: 'gemini-flash-lite',
   ttsMode: 'auto',
   browserVoiceName: '',
@@ -55,6 +58,8 @@ export function loadSettings(): AppSettings {
         parsed.whisperModelSize === 'medium'
           ? parsed.whisperModelSize
           : DEFAULT_SETTINGS.whisperModelSize,
+      localQaMode:
+        typeof parsed.localQaMode === 'boolean' ? parsed.localQaMode : DEFAULT_SETTINGS.localQaMode,
       llmProvider:
         parsed.llmProvider === 'gemini-hydrogen' ||
         parsed.llmProvider === 'gemini-flash-lite' ||
@@ -151,6 +156,61 @@ export function saveSettings(settings: AppSettings): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function loadLocalQaEntries(): LocalQaEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_QA_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (entry): entry is LocalQaEntry =>
+          Boolean(entry) &&
+          typeof entry === 'object' &&
+          typeof (entry as LocalQaEntry).id === 'string' &&
+          typeof (entry as LocalQaEntry).question === 'string' &&
+          typeof (entry as LocalQaEntry).answer === 'string',
+      )
+      .slice(0, 50)
+      .map((entry) => ({
+        id: entry.id.slice(0, 100),
+        question: entry.question.trim().slice(0, 200),
+        answer: entry.answer.trim().slice(0, 1200),
+        aliases: Array.isArray(entry.aliases)
+          ? entry.aliases
+              .filter((alias): alias is string => typeof alias === 'string' && alias.trim().length > 0)
+              .slice(0, 10)
+              .map((alias) => alias.trim().slice(0, 100))
+          : [],
+      }))
+      .filter((entry) => entry.question && entry.answer);
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalQaEntries(entries: LocalQaEntry[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const safeEntries = entries
+      .slice(0, 50)
+      .map((entry) => ({
+        id: entry.id.slice(0, 100),
+        question: entry.question.trim().slice(0, 200),
+        answer: entry.answer.trim().slice(0, 1200),
+        aliases: (entry.aliases ?? [])
+          .filter((alias) => typeof alias === 'string' && alias.trim().length > 0)
+          .slice(0, 10)
+          .map((alias) => alias.trim().slice(0, 100)),
+      }))
+      .filter((entry) => entry.question && entry.answer);
+    window.localStorage.setItem(LOCAL_QA_KEY, JSON.stringify(safeEntries));
   } catch {
     // Ignore storage quota errors gracefully
   }

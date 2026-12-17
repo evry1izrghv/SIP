@@ -1,13 +1,14 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {arrayBufferToBase64Chunked} from '../lib/audioDsp';
 import {processBankDemoTurn} from '../lib/bankDemoEngine';
-import {assessFraudIntent} from '../lib/fraudWorkflow';
+import {assessFraudIntent, getDeterministicGuidance} from '../lib/fraudWorkflow';
 import {
   buildMemoryContextString,
   extractUserFactsFromTurn,
   get_history_window,
   summarizeOverflowTurns,
 } from '../lib/memoryStore';
+import {findLocalQaEntry, localNoAnswerReply, type LocalQaEntry} from '../lib/localQa';
 import {
   call_llm,
   call_llm_stream,
@@ -84,6 +85,7 @@ interface UseVoiceAgentOptions {
   messages: ChatMessage[];
   demoBankState?: DemoBankState;
   ragDocuments: RagDocument[];
+  localQaEntries: LocalQaEntry[];
   userFacts: UserFact[];
   referenceNotes: ReferenceNote[];
   recentConversationSummary?: string;
@@ -148,6 +150,7 @@ export function useVoiceAgent({
   messages,
   demoBankState,
   ragDocuments,
+  localQaEntries,
   userFacts,
   referenceNotes,
   recentConversationSummary = '',
@@ -546,16 +549,18 @@ export function useVoiceAgent({
   );
 
   const speakFullText = useCallback(
-    async (rawText: string, langOverride?: LanguageMode) => {
+    async (rawText: string, langOverride?: LanguageMode, forceBrowserTts = false) => {
       if (!rawText.trim() || isMutedRef.current) {
         dispatchState('PLAYBACK_COMPLETE');
         return {ttfbMs: 0, engineUsed: 'muted'};
       }
       stopSpeechOutput();
       const token = ++speechTokenRef.current;
-      const activeSettings = langOverride
-        ? {...settingsRef.current, language: langOverride}
-        : settingsRef.current;
+      const activeSettings: AppSettings = {
+        ...settingsRef.current,
+        ...(langOverride ? {language: langOverride} : {}),
+        ...(forceBrowserTts ? {ttsMode: 'browser'} : {}),
+      };
 
       dispatchState('FIRST_AUDIO_BYTE');
       const res = await speakSingleChunk(rawText, token, activeSettings);
@@ -642,8 +647,68 @@ export function useVoiceAgent({
       const turnWatchdog = setTimeout(() => controller.abort(), 20000);
 
       const activeSettings = settingsRef.current;
+      const buildOfflineReply = () => {
+        const match = findLocalQaEntry(safeText, localQaEntries);
+        if (match) return match.answer;
+        if (fraudAssessment.isFraud) {
+          const guidance = getDeterministicGuidance(fraudAssessment.category, activeSettings.language);
+          return `${guidance.goldenHourSummary} ${guidance.immediateSteps[0] ?? guidance.whatWeCannotDo}`;
+        }
+        return localNoAnswerReply(activeSettings.language);
+      };
+      const deliverOfflineReply = async (reply: string, providerLabel: string) => {
+        const llmTotalMs = Math.round(performance.now() - turnStart);
+        const quality = voice_analysis(reply);
+        const assistantMessage: ChatMessage = {
+          id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          role: 'assistant',
+          text: reply,
+          timestamp: Date.now(),
+          language: activeSettings.language,
+          fraudCategory: fraudAssessment.isFraud ? fraudAssessment.category : 'none',
+          latencyMs: llmTotalMs,
+          ttftMs: llmTotalMs,
+          providerLabel,
+          voiceQualityNote: quality.summary,
+        };
+        onMessagesChange((prev) => [...prev, assistantMessage]);
+        setStreamingAssistantText('');
+
+        let ttsTtfbMs = 0;
+        let ttsEngineUsed = 'none';
+        if (activeSettings.autoSpeak && !isMutedRef.current) {
+          try {
+            const ttsResult = await speakFullText(reply, activeSettings.language, true);
+            ttsTtfbMs = ttsResult.ttfbMs;
+            ttsEngineUsed = ttsResult.engineUsed;
+          } catch {
+            dispatchState('PLAYBACK_COMPLETE');
+          }
+        } else {
+          dispatchState('PLAYBACK_COMPLETE');
+        }
+
+        onRecordLatency?.({
+          id: `lat-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: Date.now(),
+          sttProvider: measuredSttMs > 0 ? activeSettings.sttProvider : 'typed-input',
+          llmProvider: providerLabel,
+          ttsProvider: ttsEngineUsed,
+          sttMs: measuredSttMs,
+          llmTtftMs: llmTotalMs,
+          llmTotalMs,
+          ttsTtfbMs,
+          e2eMs: Math.round(performance.now() - turnStart + measuredSttMs),
+          wordCount: word_count(reply),
+        });
+      };
 
       try {
+        if (activeSettings.localQaMode) {
+          await deliverOfflineReply(buildOfflineReply(), 'local-offline-qa');
+          return;
+        }
+
         // 4-Tier Memory assembly
         const windowRes = get_history_window(
           priorMessages,
@@ -840,22 +905,15 @@ export function useVoiceAgent({
         });
       } catch (err) {
         setStreamingAssistantText('');
-        if ((err as Error)?.name === 'AbortError') {
-          setErrorMessage('Response took too long and was reset. Please try again.');
+        if ((err as Error)?.name === 'AbortError' && abortControllerRef.current !== controller) {
           dispatchState('RESET');
           return;
         }
-        const msg = err instanceof Error ? err.message : 'Something went wrong reaching the assistant.';
-        setErrorMessage(msg);
-        const errorMsg: ChatMessage = {
-          id: `e-${Date.now()}`,
-          role: 'assistant',
-          text: msg,
-          timestamp: Date.now(),
-          error: true,
-        };
-        onMessagesChange((prev) => [...prev, errorMsg]);
-        dispatchState('FAIL');
+
+        // A missing API route, key, or network must not ruin a live demo.
+        // Answer from this device's saved Q&A instead of showing a server error.
+        stopSpeechOutput();
+        await deliverOfflineReply(buildOfflineReply(), 'local-offline-fallback');
       } finally {
         clearTimeout(turnWatchdog);
         if (abortControllerRef.current === controller) {
@@ -869,6 +927,7 @@ export function useVoiceAgent({
     },
     [
       dispatchState,
+      localQaEntries,
       onDemoBankStateChange,
       onMessagesChange,
       onRecordLatency,
@@ -990,7 +1049,13 @@ export function useVoiceAgent({
 
     const activeSettings = settingsRef.current;
     const RecognitionCtor = getSpeechRecognitionConstructor();
-    const wantsMediaRecorder = activeSettings.sttProvider !== 'browser-speech';
+    if (activeSettings.localQaMode && !RecognitionCtor) {
+      setErrorMessage('This browser has no built-in speech recognition. Type your question below, or turn off Offline Q&A to use server transcription.');
+      dispatchState('FAIL');
+      return;
+    }
+    const wantsMediaRecorder =
+      !activeSettings.localQaMode && activeSettings.sttProvider !== 'browser-speech';
 
     if (wantsMediaRecorder || !RecognitionCtor) {
       if (micMode === 'audio-recorder' || hasMediaRecorderSupport()) {
@@ -1040,6 +1105,16 @@ export function useVoiceAgent({
           dispatchState('RESET');
           return;
         }
+        if (activeSettings.localQaMode && event.error !== 'no-speech') {
+          setErrorMessage(
+            event.error === 'not-allowed' || event.error === 'service-not-allowed'
+              ? 'Microphone access is blocked here. Allow mic permission, or open this page in a browser tab and try again.'
+              : 'Browser speech recognition is unavailable right now. Type your question below; your saved answers still work offline.',
+          );
+          setInterimTranscript('');
+          dispatchState('FAIL');
+          return;
+        }
         // In mobile preview iframes, Web Speech often fires service-not-allowed/network.
         // Automatically switch to MediaRecorder -> /api/transcribe when supported.
         if (
@@ -1082,10 +1157,10 @@ export function useVoiceAgent({
 
       recognition.start();
     } catch {
-      if (hasMediaRecorderSupport()) {
+      if (!activeSettings.localQaMode && hasMediaRecorderSupport()) {
         void startMediaRecorderCapture();
       } else {
-        setErrorMessage('Microphone unavailable. Please type your message below.');
+        setErrorMessage('Microphone unavailable. Please allow mic access or type your question below.');
         dispatchState('FAIL');
       }
     }

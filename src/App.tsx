@@ -23,14 +23,17 @@ import {
   summarizeRecentSavedSessions,
 } from './lib/memoryStore';
 import {fetchProviderCapabilities} from './lib/providers';
+import {DEFAULT_LOCAL_QA, type LocalQaEntry} from './lib/localQa';
 import {loadRagDocuments, saveRagDocuments} from './lib/ragEngine';
 import {
   clearAllLocalData,
   clearLatencyMetrics,
   loadLatencyMetrics,
+  loadLocalQaEntries,
   loadSessions,
   loadSettings,
   saveLatencyMetrics,
+  saveLocalQaEntries,
   saveSessions,
   saveSettings,
 } from './lib/storage';
@@ -74,6 +77,7 @@ export default function App() {
     createInitialBankDemoState('sbi', true),
   );
   const [ragDocuments, setRagDocuments] = useState<RagDocument[]>(() => loadRagDocuments());
+  const [localQaEntries, setLocalQaEntries] = useState<LocalQaEntry[]>(() => loadLocalQaEntries());
   const [userFacts, setUserFacts] = useState<UserFact[]>(() => loadUserFacts());
   const [referenceNotes, setReferenceNotes] = useState<ReferenceNote[]>(() => loadReferenceNotes());
   const [latencyRecords, setLatencyRecords] = useState<LatencyMetricRecord[]>(() =>
@@ -94,16 +98,28 @@ export default function App() {
 
   const isOnline = useOnlineStatus();
   const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
+  const allLocalQaEntries = useMemo(
+    () => [...DEFAULT_LOCAL_QA, ...localQaEntries],
+    [localQaEntries],
+  );
 
   const currentSessionIdRef = useRef(currentSessionId);
   currentSessionIdRef.current = currentSessionId;
 
   useEffect(() => {
-    void fetchProviderCapabilities().then(setCapabilities);
-  }, []);
+    if (settings.localQaMode) return;
+    let active = true;
+    void fetchProviderCapabilities().then((result) => {
+      if (active) setCapabilities(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [settings.localQaMode]);
 
-  const llmConfigured =
-    settings.llmProvider === 'puter-gpt5-nano'
+  const llmConfigured = settings.localQaMode
+    ? true
+    : settings.llmProvider === 'puter-gpt5-nano'
       ? settings.puterConsentGranted
       : capabilities.ok
         ? settings.llmProvider === 'openai-gpt4o-mini'
@@ -157,6 +173,11 @@ export default function App() {
     saveRagDocuments(docs);
   }, []);
 
+  const handleUpdateLocalQaEntries = useCallback((entries: LocalQaEntry[]) => {
+    setLocalQaEntries(entries);
+    saveLocalQaEntries(entries);
+  }, []);
+
   const handleUpdateFacts = useCallback((facts: UserFact[]) => {
     setUserFacts(facts);
     saveUserFacts(facts);
@@ -203,6 +224,7 @@ export default function App() {
     messages,
     demoBankState,
     ragDocuments,
+    localQaEntries: allLocalQaEntries,
     userFacts,
     referenceNotes,
     recentConversationSummary,
@@ -321,6 +343,8 @@ export default function App() {
             activeFraudAssessment={activeFraudAssessment}
             demoBankState={demoBankState}
             isOnline={isOnline}
+            localQaMode={settings.localQaMode}
+            localQaEntries={allLocalQaEntries}
             llmProvider={settings.llmProvider}
             llmConfigured={llmConfigured}
             onLanguageChange={handleLanguageChange}
@@ -393,6 +417,8 @@ export default function App() {
           <SettingsView
             settings={settings}
             capabilities={capabilities}
+            localQaEntries={localQaEntries}
+            onUpdateLocalQaEntries={handleUpdateLocalQaEntries}
             onUpdateSettings={updateSettings}
             onClearLocalData={handleClearAllHistory}
             isInstallable={isInstallable}

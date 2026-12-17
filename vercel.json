@@ -5,6 +5,15 @@
   "functions": {
     "api/[...path].ts": {
       "maxDuration": 60
+    },
+    "api/chat.ts": {
+      "maxDuration": 60
+    },
+    "api/chat/stream.ts": {
+      "maxDuration": 60
+    },
+    "api/health.ts": {
+      "maxDuration": 60
     }
   },
   "headers": [

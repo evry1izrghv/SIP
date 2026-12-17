@@ -6,6 +6,7 @@ import {
   TTS_ENGINE_OPTIONS,
   WHISPER_SIZE_OPTIONS,
 } from '../lib/providers';
+import {DEFAULT_LOCAL_QA, type LocalQaEntry} from '../lib/localQa';
 import type {
   AppSettings,
   LanguageMode,
@@ -15,6 +16,8 @@ import type {
 interface SettingsViewProps {
   settings: AppSettings;
   capabilities: ProviderCapabilities;
+  localQaEntries: LocalQaEntry[];
+  onUpdateLocalQaEntries: (entries: LocalQaEntry[]) => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onClearLocalData: () => void;
   isInstallable: boolean;
@@ -35,6 +38,8 @@ const RATE_OPTIONS = [0.9, 1.0, 1.1, 1.25];
 export function SettingsView({
   settings,
   capabilities,
+  localQaEntries,
+  onUpdateLocalQaEntries,
   onUpdateSettings,
   onClearLocalData,
   isInstallable,
@@ -55,6 +60,47 @@ export function SettingsView({
     window.speechSynthesis.addEventListener('voiceschanged', sync);
     return () => window.speechSynthesis.removeEventListener('voiceschanged', sync);
   }, []);
+
+  const [questionDraft, setQuestionDraft] = useState('');
+  const [answerDraft, setAnswerDraft] = useState('');
+  const [aliasesDraft, setAliasesDraft] = useState('');
+  const [qaFeedback, setQaFeedback] = useState('');
+
+  const saveLocalQa = () => {
+    const question = questionDraft.trim();
+    const answer = answerDraft.trim();
+    if (!question || !answer) {
+      setQaFeedback('Question aur answer dono likhein.');
+      return;
+    }
+    if (localQaEntries.length >= 50) {
+      setQaFeedback('Maximum 50 custom answers ho sakte hain.');
+      return;
+    }
+    const aliases = aliasesDraft
+      .split(/[\n,]/)
+      .map((alias) => alias.trim())
+      .filter(Boolean)
+      .slice(0, 10);
+    onUpdateLocalQaEntries([
+      ...localQaEntries,
+      {
+        id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        question,
+        answer,
+        aliases,
+      },
+    ]);
+    setQuestionDraft('');
+    setAnswerDraft('');
+    setAliasesDraft('');
+    setQaFeedback('Saved on this device. Ab aap yeh sawaal bol ya type karke pooch sakte hain.');
+  };
+
+  const deleteLocalQa = (id: string) => {
+    onUpdateLocalQaEntries(localQaEntries.filter((entry) => entry.id !== id));
+    setQaFeedback('Saved answer removed.');
+  };
 
   const capabilityRows: Array<{label: string; active: boolean; note: string}> = [
     {
@@ -222,6 +268,112 @@ export function SettingsView({
         <h2 className="font-display text-base font-semibold text-slate-900">
           LLM Brain, Prompt &amp; Memory
         </h2>
+
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 space-y-3">
+          <label className="flex cursor-pointer items-start justify-between gap-4">
+            <span>
+              <span className="block text-sm font-semibold text-emerald-950">
+                Exhibition mode: local saved answers
+              </span>
+              <span className="mt-1 block text-xs leading-relaxed text-emerald-900">
+                ON rahega to built-in aur aapke saved jawab use honge—chat ke liye API key ya Vercel route nahi chahiye. OFF karne par selected online AI provider use hoga.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={settings.localQaMode}
+              onChange={(e) => onUpdateSettings({localQaMode: e.target.checked})}
+              aria-label="Use local saved answers instead of online AI"
+              className="mt-1 h-5 w-5 shrink-0 rounded border-emerald-400 text-emerald-700"
+            />
+          </label>
+          <p className="text-[11px] leading-relaxed text-emerald-900">
+            Jawab isi phone ke browser mein save hote hain. Voice input browser speech service aur mic permission par depend karta hai, aur internet lag sakta hai; agar mic blocked ho to neeche type karein. Is build mein KIMI_API_KEY use nahi hoti.
+          </p>
+        </div>
+
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white/75 p-4">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Offline Q&amp;A: apne sawal-jawab jodein</h3>
+            <p className="mt-1 text-xs text-slate-600">
+              Ek sawaal aur uska chhota jawab likho. Save ke baad yeh sirf isi device par rahega. Answer dene ke liye internet ya API key nahi lagegi.
+            </p>
+          </div>
+
+          <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <summary className="cursor-pointer text-xs font-medium text-slate-800">
+              Pehle se diye gaye sawal ({DEFAULT_LOCAL_QA.length})
+            </summary>
+            <ul className="mt-2 list-inside list-disc space-y-1 text-xs text-slate-600">
+              {DEFAULT_LOCAL_QA.map((entry) => <li key={entry.id}>{entry.question}</li>)}
+            </ul>
+          </details>
+
+          {localQaEntries.length > 0 && (
+            <ul className="space-y-2" aria-label="Your saved offline answers">
+              {localQaEntries.map((entry) => (
+                <li key={entry.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-900">{entry.question}</div>
+                    <div className="mt-1 line-clamp-2 text-[11px] text-slate-600">{entry.answer}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteLocalQa(entry.id)}
+                    aria-label={`Remove saved answer: ${entry.question}`}
+                    className="shrink-0 rounded-lg p-2 text-rose-700 hover:bg-rose-50"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="space-y-2">
+            <label htmlFor="offline-qa-question" className="block text-xs font-medium text-slate-800">
+              Aapka sawaal
+            </label>
+            <input
+              id="offline-qa-question"
+              value={questionDraft}
+              onChange={(e) => setQuestionDraft(e.target.value)}
+              maxLength={200}
+              placeholder="Jaise: Exhibition mein yeh demo kya dikhata hai?"
+              className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            />
+            <label htmlFor="offline-qa-answer" className="block text-xs font-medium text-slate-800">
+              Iska jawab
+            </label>
+            <textarea
+              id="offline-qa-answer"
+              value={answerDraft}
+              onChange={(e) => setAnswerDraft(e.target.value)}
+              maxLength={1200}
+              rows={3}
+              placeholder="Jo jawab assistant bolega, woh yahan likhein."
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            />
+            <label htmlFor="offline-qa-aliases" className="block text-xs font-medium text-slate-800">
+              Milte-julte shabd (optional)
+            </label>
+            <input
+              id="offline-qa-aliases"
+              value={aliasesDraft}
+              onChange={(e) => setAliasesDraft(e.target.value)}
+              placeholder="Comma se alag karein: demo, project, kaise kaam karta hai"
+              className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={saveLocalQa}
+              className="min-h-[44px] w-full rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-800"
+            >
+              Save jawab is phone par
+            </button>
+            {qaFeedback && <p role="status" className="text-xs text-emerald-800">{qaFeedback}</p>}
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {LLM_PROVIDER_OPTIONS.map((opt) => {
