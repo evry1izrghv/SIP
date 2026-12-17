@@ -1,4 +1,5 @@
-import type {ChatMessage, ReferenceNote, UserFact} from '../types';
+import type {ChatMessage, ConversationSession, ReferenceNote, UserFact} from '../types';
+import {detectSensitiveInput} from './voiceUtils';
 
 const FACTS_KEY = 'surakshavoice.memory.facts.v1';
 const NOTES_KEY = 'surakshavoice.memory.notes.v1';
@@ -82,6 +83,39 @@ export function summarizeOverflowTurns(overflowMessages: ChatMessage[], existing
 }
 
 /**
+ * Builds a short browser-derived context preview from recent saved conversations.
+ * It is derived on demand, redacted again, and never written to a separate store.
+ */
+export function summarizeRecentSavedSessions(
+  sessions: ConversationSession[],
+  excludedSessionId?: string,
+  maxUserTurns = 4,
+): string {
+  const limit = Math.max(0, Math.min(4, Math.floor(maxUserTurns)));
+  if (limit === 0) return '';
+
+  const recentMessages = sessions
+    .filter((session) => session.id !== excludedSessionId)
+    .flatMap((session) => session.messages)
+    .filter((message) => message.role === 'user' && !message.error && message.text.trim())
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .slice(0, limit)
+    .reverse();
+
+  const snippets: string[] = [];
+  for (const message of recentMessages) {
+    const snippet = detectSensitiveInput(message.text)
+      .redactedText
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 180);
+    if (snippet && !snippets.includes(snippet)) snippets.push(snippet);
+  }
+
+  return snippets.join(' | ').slice(0, 600);
+}
+
+/**
  * Tier 3: Automatic long-term user fact extractor from natural spoken utterances.
  */
 export function extractUserFactsFromTurn(userText: string, existing: UserFact[]): UserFact[] {
@@ -104,25 +138,43 @@ export function extractUserFactsFromTurn(userText: string, existing: UserFact[])
     }
   };
 
-  const nameMatch = userText.match(/(?:my name is|mera naam|i am|this is)\s+([A-Z][a-zA-Z]{2,20})/i);
-  if (nameMatch?.[1] && !['calling', 'facing', 'reporting', 'asking'].includes(nameMatch[1].toLowerCase())) {
+  const nameMatch = userText.match(/(?:my name is|mera naam(?: hai)?|i am|this is)\s+([A-Z][a-zA-Z]{2,20})\b/i);
+  const nonNameLabels = new Set(['asking', 'beginner', 'calling', 'confused', 'facing', 'learning', 'new', 'reporting', 'scared', 'trying', 'worried']);
+  if (nameMatch?.[1] && !nonNameLabels.has(nameMatch[1].toLowerCase())) {
     upsert('Caller Name', nameMatch[1]);
   }
 
-  const cityMatch = userText.match(/(?:i live in|i am in|from)\s+(Mumbai|Delhi|Bengaluru|Bangalore|Hyderabad|Chennai|Pune|Kolkata|Jaipur|Gwalior|Lucknow|Noida|Gurugram)\b/i);
+  const cityMatch = userText.match(/(?:i live in|i am in|i'm in|i am from|i'm from|my city is)\s+(Mumbai|Delhi|Bengaluru|Bangalore|Hyderabad|Chennai|Pune|Kolkata|Jaipur|Gwalior|Lucknow|Noida|Gurugram)\b/i);
   if (cityMatch?.[1]) {
     upsert('City', cityMatch[1]);
   }
 
-  const bankMatch = userText.match(/\b(SBI|HDFC|ICICI|Axis|Kotak|PNB|Canara|Bank of Baroda|PhonePe|Google Pay|Paytm|BHIM)\b/i);
+  const bankMatch = userText.match(/(?:my (?:primary )?(?:bank|upi app|payment app)(?: is|:)?|i use|i bank with|i pay (?:with|using)|with)\s+(SBI|HDFC|ICICI|Axis|Kotak|PNB|Canara|Bank of Baroda|PhonePe|Google Pay|Paytm|BHIM)\b/i);
   if (bankMatch?.[1]) {
     upsert('Primary Bank or App', bankMatch[1]);
   }
 
-  if (/\b(hindi only|hindi me|hindi mein)\b/i.test(userText)) {
+  const languageMatch = userText.match(/\b(?:(?:please\s+)?(?:always\s+)?(?:reply|respond|speak|talk|answer)(?:\s+to me)?\s+(?:in|using)|(?:i prefer|my preferred language is|i only understand))\s+(indian english|english(?:\s*\(in\))?|hindi|hinglish)\b/i);
+  if (languageMatch?.[1]) {
+    const language = languageMatch[1].toLowerCase();
+    upsert('Language Preference', language.includes('hindi') ? 'Hindi' : language.includes('hinglish') ? 'Hinglish' : 'Indian English');
+  } else if (/\b(hindi only|hindi me|hindi mein)\b/i.test(userText)) {
     upsert('Language Preference', 'Hindi');
-  } else if (/\bhinglish\b/i.test(userText)) {
-    upsert('Language Preference', 'Hinglish');
+  }
+
+  if (/\b(?:i prefer|i like|please keep|keep your|always keep|always give me|give me)\b[^.!?]{0,50}\b(?:short|brief|concise)\b/i.test(userText)) {
+    upsert('Response Style', 'Concise replies');
+  } else if (/\b(?:i prefer|i like|please give|always give|always provide|keep your|i want)\b[^.!?]{0,50}\b(?:detailed|thorough|in-depth)\b/i.test(userText)) {
+    upsert('Response Style', 'Detailed explanations');
+  }
+
+  if (
+    /\b(?:i prefer|i like|please|always|usually|explain|show|walk me through)\b[^.!?]{0,50}\bstep[ -]by[ -]step\b/i.test(userText) ||
+    /\bstep[ -]by[ -]step\s+(?:answers?|instructions?|explanations?)\b/i.test(userText)
+  ) {
+    upsert('Explanation Style', 'Step-by-step');
+  } else if (/\b(?:i prefer|i like|please|always|usually|explain|keep|use)\b[^.!?]{0,50}\b(?:plain language|simple words|simple language|beginner-friendly|easy to understand)\b/i.test(userText)) {
+    upsert('Explanation Style', 'Plain language');
   }
 
   return next.slice(0, 30);

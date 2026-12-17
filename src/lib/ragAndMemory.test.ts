@@ -6,6 +6,7 @@ import {
   get_history_window,
   show_conversation,
   summarizeOverflowTurns,
+  summarizeRecentSavedSessions,
 } from './memoryStore';
 import {
   buildRagDocument,
@@ -16,7 +17,7 @@ import {
   mergeDefaultRagDocuments,
   searchAndRerankRag,
 } from './ragEngine';
-import type {ChatMessage, ReferenceNote} from '../types';
+import type {ChatMessage, ConversationSession, ReferenceNote} from '../types';
 
 test('Chunking and hybrid RAG retrieval return relevant RBI/1930 citations', async () => {
   const chunks = chunkDocumentText(
@@ -148,4 +149,48 @@ test('4-Tier Memory handles sliding window, overflow summary, fact extraction, a
 
   const transcript = show_conversation(convo, 3, true);
   assert.ok(transcript.includes('(outside window)'));
+});
+
+test('local personalization learns explicit style preferences and safely previews recent saved chats', () => {
+  const facts = extractUserFactsFromTurn(
+    'I prefer Hindi, concise replies, and step-by-step explanations.',
+    [],
+  );
+  assert.ok(facts.some((fact) => fact.key === 'Language Preference' && fact.value === 'Hindi'));
+  assert.ok(facts.some((fact) => fact.key === 'Response Style' && fact.value === 'Concise replies'));
+  assert.ok(facts.some((fact) => fact.key === 'Explanation Style' && fact.value === 'Step-by-step'));
+
+  const incidentalMention = extractUserFactsFromTurn('What does Hinglish mean? I read about SBI.', []);
+  assert.equal(incidentalMention.length, 0);
+
+  const oldMessages: ChatMessage[] = [
+    {id: 'old-user-1', role: 'user', text: 'My phone was stolen and I need safe UPI steps.', timestamp: 10},
+    {id: 'old-user-2', role: 'user', text: 'My OTP is 123456; should I share it?', timestamp: 20},
+  ];
+  const sessions: ConversationSession[] = [
+    {
+      id: 'older-session',
+      title: 'Phone safety',
+      updatedAt: 20,
+      language: 'en-IN',
+      fraudDetected: false,
+      messages: oldMessages,
+    },
+    {
+      id: 'active-session',
+      title: 'Current',
+      updatedAt: 30,
+      language: 'en-IN',
+      fraudDetected: false,
+      messages: [
+        {id: 'active-user', role: 'user', text: 'Do not reuse this active message.', timestamp: 30},
+      ],
+    },
+  ];
+  const recent = summarizeRecentSavedSessions(sessions, 'active-session');
+  assert.ok(recent.includes('My phone was stolen'));
+  assert.ok(recent.includes('[REDACTED_OTP]'));
+  assert.ok(!recent.includes('123456'));
+  assert.ok(!recent.includes('active message'));
+  assert.equal(summarizeRecentSavedSessions(sessions, 'active-session', 0), '');
 });

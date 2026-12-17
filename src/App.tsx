@@ -1,4 +1,4 @@
-import {lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AssistantView} from './components/AssistantView';
 import {FraudGuidanceView} from './components/FraudGuidanceView';
 import {HistoryView} from './components/HistoryView';
@@ -20,6 +20,7 @@ import {
   loadUserFacts,
   saveReferenceNotes,
   saveUserFacts,
+  summarizeRecentSavedSessions,
 } from './lib/memoryStore';
 import {fetchProviderCapabilities} from './lib/providers';
 import {loadRagDocuments, saveRagDocuments} from './lib/ragEngine';
@@ -106,6 +107,11 @@ export default function App() {
       ? capabilities.openaiConfigured
       : capabilities.geminiConfigured
     : null;
+  const recentSavedContext = useMemo(
+    () => (settings.saveHistoryLocally ? summarizeRecentSavedSessions(sessions, currentSessionId) : ''),
+    [sessions, currentSessionId, settings.saveHistoryLocally],
+  );
+  const recentConversationSummary = settings.personalizationMemoryEnabled ? recentSavedContext : '';
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -196,6 +202,7 @@ export default function App() {
     ragDocuments,
     userFacts,
     referenceNotes,
+    recentConversationSummary,
     onMessagesChange: setMessages,
     onDemoBankStateChange: setDemoBankState,
     onUserFactsChange: handleUpdateFacts,
@@ -338,6 +345,8 @@ export default function App() {
             userFacts={userFacts}
             referenceNotes={referenceNotes}
             saveHistoryLocally={settings.saveHistoryLocally}
+            recentSavedContext={recentSavedContext}
+            personalizationMemoryEnabled={settings.personalizationMemoryEnabled}
             onResumeSession={handleResumeSession}
             onDeleteSession={handleDeleteSession}
             onClearAll={handleClearAllHistory}

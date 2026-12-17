@@ -86,6 +86,7 @@ interface UseVoiceAgentOptions {
   ragDocuments: RagDocument[];
   userFacts: UserFact[];
   referenceNotes: ReferenceNote[];
+  recentConversationSummary?: string;
   onMessagesChange: (updater: (prev: ChatMessage[]) => ChatMessage[]) => void;
   onDemoBankStateChange?: (next: DemoBankState) => void;
   onUserFactsChange?: (facts: UserFact[]) => void;
@@ -149,6 +150,7 @@ export function useVoiceAgent({
   ragDocuments,
   userFacts,
   referenceNotes,
+  recentConversationSummary = '',
   onMessagesChange,
   onDemoBankStateChange,
   onUserFactsChange,
@@ -583,11 +585,13 @@ export function useVoiceAgent({
       const safeText = safetyCheck.redactedText;
       const fraudAssessment = assessFraudIntent(safeText);
 
-      // Extract long-term Tier 3 User Facts automatically
-      const nextFacts = extractUserFactsFromTurn(safeText, factsRef.current);
-      if (nextFacts.length !== factsRef.current.length || nextFacts.some((f, i) => f.value !== factsRef.current[i]?.value)) {
-        factsRef.current = nextFacts;
-        onUserFactsChange?.(nextFacts);
+      // Learn explicit, low-risk profile preferences only while local personalization is enabled.
+      if (settingsRef.current.personalizationMemoryEnabled) {
+        const nextFacts = extractUserFactsFromTurn(safeText, factsRef.current);
+        if (nextFacts.length !== factsRef.current.length || nextFacts.some((f, i) => f.value !== factsRef.current[i]?.value)) {
+          factsRef.current = nextFacts;
+          onUserFactsChange?.(nextFacts);
+        }
       }
 
       // Deterministic simulated Indian bank workflow
@@ -647,9 +651,17 @@ export function useVoiceAgent({
           activeSettings.historyWindowTurns > 0,
         );
         const overflowSummary = summarizeOverflowTurns(windowRes.overflowMessages);
+        const memorySummary = [
+          activeSettings.personalizationMemoryEnabled && recentConversationSummary
+            ? `Recent saved-chat topics: ${recentConversationSummary}`
+            : '',
+          overflowSummary ? `Current conversation context: ${overflowSummary}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
         const memoryContext = buildMemoryContextString({
-          summary: overflowSummary,
-          facts: factsRef.current,
+          summary: memorySummary,
+          facts: activeSettings.personalizationMemoryEnabled ? factsRef.current : [],
           notes: notesRef.current,
         });
 
@@ -857,6 +869,7 @@ export function useVoiceAgent({
       onMessagesChange,
       onRecordLatency,
       onUserFactsChange,
+      recentConversationSummary,
       speakFullText,
       speakSingleChunk,
       stopSpeechOutput,

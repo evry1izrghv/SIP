@@ -527,6 +527,21 @@ export function SettingsView({
           />
         </label>
 
+        <label className="flex min-h-[44px] items-start justify-between gap-4 cursor-pointer">
+          <div>
+            <div className="text-sm font-medium text-slate-900">Use local memory for personalization</div>
+            <div className="text-xs leading-relaxed text-slate-500">
+              Learns explicit preferences on this device and reuses a few recent saved-chat topics. These are included with AI requests while enabled, not used for model training. Turning this off stops new learning and excludes them from prompts; pinned reference notes remain. Review or remove profile facts in History → 4-Tier Memory.
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.personalizationMemoryEnabled}
+            onChange={(e) => onUpdateSettings({personalizationMemoryEnabled: e.target.checked})}
+            className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-blue-700"
+          />
+        </label>
+
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <button
             type="button"

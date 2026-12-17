@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   coquiConsentGranted: false,
   customSystemPrompt: '',
   saveHistoryLocally: true,
+  personalizationMemoryEnabled: true,
   bargeInEnabled: true,
   voiceInterruptEnabled: true,
 };
@@ -124,6 +125,10 @@ export function loadSettings(): AppSettings {
         typeof parsed.saveHistoryLocally === 'boolean'
           ? parsed.saveHistoryLocally
           : DEFAULT_SETTINGS.saveHistoryLocally,
+      personalizationMemoryEnabled:
+        typeof parsed.personalizationMemoryEnabled === 'boolean'
+          ? parsed.personalizationMemoryEnabled
+          : DEFAULT_SETTINGS.personalizationMemoryEnabled,
       bargeInEnabled:
         typeof parsed.bargeInEnabled === 'boolean' ? parsed.bargeInEnabled : DEFAULT_SETTINGS.bargeInEnabled,
       voiceInterruptEnabled:

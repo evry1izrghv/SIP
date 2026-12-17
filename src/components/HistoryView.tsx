@@ -19,6 +19,8 @@ interface HistoryViewProps {
   userFacts: UserFact[];
   referenceNotes: ReferenceNote[];
   saveHistoryLocally: boolean;
+  recentSavedContext: string;
+  personalizationMemoryEnabled: boolean;
   onResumeSession: (session: ConversationSession) => void;
   onDeleteSession: (sessionId: string) => void;
   onClearAll: () => void;
@@ -49,6 +51,8 @@ export function HistoryView({
   userFacts,
   referenceNotes,
   saveHistoryLocally,
+  recentSavedContext,
+  personalizationMemoryEnabled,
   onResumeSession,
   onDeleteSession,
   onClearAll,
@@ -360,14 +364,36 @@ export function HistoryView({
           </section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {/* Tier 3: Long-term User Facts */}
+            {/* Tier 3: Long-term user personalization memory */}
             <section className="rounded-3xl border border-slate-200/80 glass-surface p-5 sm:p-6 space-y-4">
-              <div>
-                <h2 className="font-display text-base font-semibold text-slate-900">
-                  Tier 3 · Long-Term User Facts
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  Automatically extracted from natural conversation (name, city, bank, language preference) or added manually.
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-base font-semibold text-slate-900">
+                    Tier 3 · Local Personalization Memory
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Learns explicit preferences and stable details, stores them in this browser, and includes them with AI requests while enabled. They are not used to train or fine-tune a model; review or remove them below.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onUpdateFacts([])}
+                  disabled={userFacts.length === 0}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Clear learned facts</span>
+                </button>
+              </div>
+
+              <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-3.5 py-3 text-xs">
+                <div className="font-medium text-slate-800">Recent saved-chat context</div>
+                <p className="mt-1 break-words leading-relaxed text-slate-600">
+                  {!personalizationMemoryEnabled
+                    ? 'Local personalization is off; saved context and learned facts are not included in new AI requests.'
+                    : !saveHistoryLocally
+                      ? 'Conversation history saving is off, so there are no previous chat topics to reuse.'
+                      : recentSavedContext || 'No previous saved-chat context yet.'}
                 </p>
               </div>
 
@@ -401,7 +427,7 @@ export function HistoryView({
               <div className="space-y-2">
                 {userFacts.length === 0 ? (
                   <p className="text-xs text-slate-500">
-                    No facts stored yet. Try saying “My name is Aarav and I use SBI in Pune.”
+                    No learned facts yet. Try “I prefer Hindi and concise, step-by-step replies.” You can review and remove saved facts here.
                   </p>
                 ) : (
                   userFacts.map((f) => (

@@ -153,6 +153,7 @@ export interface AppSettings {
   coquiConsentGranted: boolean;
   customSystemPrompt: string;
   saveHistoryLocally: boolean;
+  personalizationMemoryEnabled: boolean;
   bargeInEnabled: boolean;
   voiceInterruptEnabled: boolean;
 }
