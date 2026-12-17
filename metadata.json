@@ -1,0 +1,6 @@
+{
+  "name": "SurakshaVoice",
+  "description": "Voice-first AI assistant for India supporting Hindi, Hinglish, and Indian English with real-time conversation and deterministic UPI fraud guidance.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
