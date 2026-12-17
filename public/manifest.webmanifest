@@ -1,7 +1,7 @@
 {
-  "name": "SurakshaVoice \u2014 UPI Fraud Voice Shield",
+  "name": "SurakshaVoice — Banking Safety Simulation",
   "short_name": "SurakshaVoice",
-  "description": "SurakshaVoice: a voice AI front desk for a simulated Indian retail bank. Speak or type anything \u2014 the assistant answers, and in a fraud emergency it freezes the account with one voice command.",
+  "description": "A voice-first banking safety simulation using fictional bank data. No real account, payment, bank notification, helpline call, or report is created or changed.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -14,6 +14,12 @@
     "assistant"
   ],
   "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/icons/icon-192.jpg",
       "sizes": "192x192",

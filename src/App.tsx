@@ -12,9 +12,9 @@ import { detectLanguage } from './lib/detectLanguage'
 import { askGeneralLLM, type LlmChatTurn } from './lib/llm'
 import type { Account, AuditEvent, ChatMessage, FraudTicket, LanguageCode, LatencyPoint, PendingAction, ToolCall, Transaction, TurnState } from './types'
 
-const STORAGE_KEY = 'surakshavoice-demo-v1'
-const DEMO_FRAUD_UTTERANCE_HI = 'Mere account se anjaan ₹45,000 ka UPI transaction hua hai, fraud ho gaya, turant block karo'
-const DEMO_FRAUD_UTTERANCE_EN = 'An unknown ₹45,000 UPI transaction happened from my account. This is fraud. Block it now.'
+const STORAGE_KEY = 'surakshavoice-demo-v2'
+const DEMO_FRAUD_UTTERANCE_HI = 'Demo mein ek sample ₹45,000 UPI transaction hai. Fraud response simulation dikhao.'
+const DEMO_FRAUD_UTTERANCE_EN = 'Show the fraud-response simulation for the sample ₹45,000 UPI transaction in this demo.'
 
 interface PersistedDemo {
   account: Account
@@ -290,7 +290,7 @@ export default function App() {
     window.setTimeout(() => { void handleUserUtterance(stateRef.current.language === 'hi-IN' ? DEMO_FRAUD_UTTERANCE_HI : DEMO_FRAUD_UTTERANCE_EN) }, 420)
   }
 
-  const reportFraud = () => { void handleUserUtterance(DEMO_FRAUD_UTTERANCE_HI) }
+  const simulateFraudResponse = () => { void handleUserUtterance(DEMO_FRAUD_UTTERANCE_HI) }
   const testVoice = () => speakReply(stateRef.current.language === 'hi-IN'
     ? 'Namaste Raghav. Main SurakshaVoice hoon. Boliye, main sun raha hoon.'
     : 'Hello Raghav. I am SurakshaVoice. Speak, and I am listening.')
@@ -308,12 +308,13 @@ export default function App() {
     <div className="app-shell">
       <Header onOpenArchitecture={() => setArchitectureOpen(true)} onJudgeDemo={judgeDemo} onReset={resetDemo} />
 
-      <div className="sim-ribbon" role="note">
-        <ShieldCheck size={15} /> <span><b>Simulated bank.</b> Fictional Suraksha Bank · synthetic ledger · demo PIN <b>1234</b>. No real money moves. Assistant ab <b>general questions bhi</b> jawab deta hai.</span>
+      <div className="sim-ribbon" role="note" aria-label="Simulation and safety notice">
+        <ShieldCheck size={16} />
+        <span><b>Demo only.</b> Fictional bank and synthetic data. Freeze, dispute, tickets, and notifications are local screen simulations—nothing is sent to a bank, payment network, 1930, or reporting service. <b>Never enter a real account number, PIN, OTP, password, CVV, or card number.</b> General AI answers and natural TTS may use hosted services; avoid sensitive personal details.</span>
       </div>
 
       <main className="stage">
-        <AccountPanel account={account} transactions={transactions} onReportFraud={reportFraud} defaultOpen={isDesktop()} />
+        <AccountPanel account={account} transactions={transactions} onSimulateFraud={simulateFraudResponse} defaultOpen={isDesktop()} />
         <AgentConsole
           messages={messages}
           toolCalls={toolCalls}

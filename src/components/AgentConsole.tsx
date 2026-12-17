@@ -103,9 +103,9 @@ export default function AgentConsole(props: AgentConsoleProps) {
             <span className="hero-mic-ring" />
           </button>
           <h1>Bolo. <em>Main sun raha hoon.</em></h1>
-          <p>Kuch bhi puchiye — fraud, balance, duniya bhar ke sawaal. Hindi ya English, natural voice mein jawab.<br />Fraud emergency mein bas boliye: <b>“anjaan transaction hui, block karo.”</b></p>
+          <p>Kuch bhi puchiye — general questions, demo balance, or fraud-safety guidance. Hindi ya English, natural voice mein jawab.<br />Sample scenario ke liye boliye: <b>“fraud demo, simulate freeze.”</b></p>
           <div className="hero-actions">
-            <button className="judge-btn solid" onClick={onJudgeDemo}><Wand2 size={15} /> Judge Demo — 60 sec fraud freeze</button>
+            <button className="judge-btn solid" onClick={onJudgeDemo}><Wand2 size={15} /> Run 60-second demo</button>
           </div>
         </div>
       ) : (
@@ -136,7 +136,7 @@ export default function AgentConsole(props: AgentConsoleProps) {
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={language === 'hi-IN' ? 'Kuch bhi puchiye… ya “fraud ho gaya, block karo”' : 'Ask anything… or “fraud, block my account”'}
+          placeholder={language === 'hi-IN' ? 'Kuch bhi puchiye… ya “demo fraud, simulate freeze”' : 'Ask anything… or “demo fraud, simulate freeze”'}
           aria-label="Type your message"
         />
         <button type="submit" className="send-button" aria-label="Send"><Send size={18} /></button>
@@ -149,7 +149,7 @@ export default function AgentConsole(props: AgentConsoleProps) {
       <details className="tools">
         <summary><Zap size={13} /> Safety checks this turn · {toolCalls.length} tool call{toolCalls.length === 1 ? '' : 's'}<ChevronDown size={14} className="tools-chevron" /></summary>
         <div className="tool-list">
-          {toolCalls.length === 0 ? <p className="tool-empty">Har turn ke guardrails — verification → ledger scan → PIN → freeze → ticket — yahan live dikhte hain.</p> : toolCalls.map((tool) => (
+          {toolCalls.length === 0 ? <p className="tool-empty">Demo checks: local intent → explicit confirmation → simulated screen state → local demo ticket → safety guidance. No external action.</p> : toolCalls.map((tool) => (
             <div className="tool-call" key={tool.id}>
               <span className={`tool-status ${tool.status}`} />
               <div><b>{tool.label}</b><small>{tool.detail}</small></div>

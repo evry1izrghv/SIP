@@ -5,26 +5,26 @@ import type { Account, Transaction } from '../types'
 interface AccountPanelProps {
   account: Account
   transactions: Transaction[]
-  onReportFraud: () => void
+  onSimulateFraud: () => void
   defaultOpen?: boolean
 }
 
-export default function AccountPanel({ account, transactions, onReportFraud, defaultOpen = true }: AccountPanelProps) {
+export default function AccountPanel({ account, transactions, onSimulateFraud, defaultOpen = true }: AccountPanelProps) {
   const [open, setOpen] = useState(defaultOpen)
   const frozen = account.status === 'FROZEN'
   const suspicious = useMemo(() => transactions.find((txn) => txn.risk === 'high') ?? transactions[0], [transactions])
 
   return (
-    <section className={`dossier ${frozen ? 'is-frozen' : ''}`} aria-label="Account snapshot">
+    <section className={`dossier ${frozen ? 'is-frozen' : ''}`} aria-label="Synthetic demo account snapshot">
       <button className="dossier-summary" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <span className="dossier-avatar">RP</span>
         <span className="dossier-id">
-          <b>{account.holderName.split(' ')[0]} · Suraksha Bank</b>
-          <small>{account.accountMasked} · {frozen ? 'FROZEN' : 'ACTIVE'} · KYC {account.kycStatus}</small>
+          <b>{account.holderName.split(' ')[0]} · Suraksha Bank Demo</b>
+          <small>DEMO STATE · {frozen ? 'SIMULATED FROZEN' : 'ACTIVE'} · {account.accountMasked}</small>
         </span>
         <span className="dossier-balance">
           <b>₹{account.balance.toLocaleString('en-IN')}</b>
-          <small>available</small>
+          <small>sample balance</small>
         </span>
         <ChevronDown className={`dossier-chevron ${open ? 'open' : ''}`} size={18} />
       </button>
@@ -34,12 +34,12 @@ export default function AccountPanel({ account, transactions, onReportFraud, def
           <div className="txn-alert">
             <div className="txn-alert-icon"><ShieldAlert size={20} /></div>
             <div className="txn-alert-text">
-              <div className="txn-alert-head"><span>Unverified activity</span><b>HIGH RISK</b></div>
+              <div className="txn-alert-head"><span>Sample scenario</span><b>DEMO RISK</b></div>
               <div className="txn-alert-main">
                 <strong>₹{suspicious.amount.toLocaleString('en-IN')}</strong>
                 <div><p>{suspicious.merchant}</p><code>{suspicious.id}</code></div>
               </div>
-              <button className="danger-wide" onClick={onReportFraud}><Snowflake size={15} /> Fraud hai — block karo</button>
+              <button className="danger-wide" onClick={onSimulateFraud}><Snowflake size={15} /> Simulate fraud response</button>
             </div>
           </div>
 
@@ -62,7 +62,7 @@ export default function AccountPanel({ account, transactions, onReportFraud, def
         </div>
       )}
 
-      {frozen && <div className="freeze-strip"><ShieldCheck size={14} /> Account FROZEN — SurakshaVoice ne lock kiya. 1930 pe ticket quote kijiye.</div>}
+      {frozen && <div className="freeze-strip"><ShieldCheck size={14} /> <span><b>DEMO ONLY:</b> this sample account is marked SIMULATED FROZEN on this screen. No real account was frozen and no bank was contacted. For real fraud, contact your bank and 1930 directly.</span></div>}
     </section>
   )
 }

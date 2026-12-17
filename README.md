@@ -1,10 +1,10 @@
-# SurakshaVoice — Real-Time UPI Fraud Voice Agent
+# SurakshaVoice — Voice-First Banking Safety Simulation
 
 **SIP 2026 · MITS Gwalior · IoT Department · Banking & Finance Domain**
 
-SurakshaVoice is a demo-first voice AI agent for the exact moment a customer realizes money may have been debited through UPI fraud. Instead of navigating IVR menus, the customer speaks naturally — **“Mere account se anjaan ₹45,000 chale gaye, block karo”** — and the agent verifies context, scores risk, executes a **simulated** account freeze, creates a fraud ticket, and explains the **golden-hour 1930 reporting flow**.
+SurakshaVoice is a voice-first educational demo for practicing a calm response to a suspected UPI fraud scenario. It uses a fictional bank and synthetic sample data, natural Hindi/English speech, and a local deterministic intent engine. An explicit confirmation can change only the demo screen state; the app has no live banking, payment, notification, helpline, or reporting integrations.
 
-> **Demo only:** fictional bank (“Suraksha Bank”), synthetic ledger, demo PIN `1234`. No real money, UPI network, KYC, OTP, or bank account is touched.
+> **Demo only:** no real account is checked or frozen; no money moves; no payment is blocked; no bank, 1930, or reporting service is contacted; no ticket or notification is sent. Never enter real account details, PINs, OTPs, passwords, CVVs, or card numbers.
 
 ## Why this problem
 
@@ -19,12 +19,12 @@ Primary public sources used for problem framing: RBI/NPCI reporting in Business 
 
 ## What judges will see in 60 seconds
 
-1. Left panel shows **Raghav Parashar · XXXX 8921 · ₹85,000 · ACTIVE**.
-2. A suspicious **₹45,000 UPI debit** is highlighted with risk score **92/100**.
-3. Judge/teacher speaks or presses **Judge Demo**.
-4. Agent verifies customer → scans ledger → scores risk → asks confirmation + demo PIN.
-5. Customer confirms (`yes freeze` / `1234`).
-6. Account flips **ACTIVE → FROZEN**, transaction becomes **DISPUTED**, ticket is created, audit log updates, and the agent speaks the 1930 golden-hour guidance.
+1. The dashboard displays a clearly labelled synthetic account and sample balance.
+2. A fictional **₹45,000 sample transaction** is shown with an illustrative risk score.
+3. Judge/teacher presses **Judge Demo** or describes the sample fraud scenario.
+4. The local intent engine opens an explicit confirmation and warns not to share real secrets.
+5. Say **“yes, simulate freeze”** to continue; say **“cancel”** to stop. No PIN is requested.
+6. Only the browser demo state changes: sample account/transaction labels update, a local demo ticket appears, and the agent gives real-world safety guidance. No external action is taken.
 
 ## Quick start
 
@@ -43,20 +43,20 @@ npm run preview
 
 ## Judge demo script
 
-1. Click **Judge Demo** once. Wait for agent to speak.
-2. Say/type: `Haan freeze karo` or `1234`.
-3. Watch the left dashboard turn red, ticket appear, audit trail grow.
-4. Then ask: `1930 pe complaint kaise karein?` or `Balance batao`.
-5. Click reset (top-right icon) to restore the demo state.
+1. Click **Judge Demo** once. The agent explains the sample scenario and asks for confirmation.
+2. Say/type `yes, simulate freeze` (or `haan, simulate freeze`) to continue, or `cancel` to stop.
+3. Watch the demo-only account/transaction labels change and a clearly marked local ticket appear.
+4. Ask `1930 pe complaint kaise karein?` for guidance, or `Balance batao` for a synthetic sample balance.
+5. Click reset (top-right icon) to restore the sample data. The demo never contacts a bank, sends messages, or files a report.
 
 ## Feature checklist (SIP expected outcome)
 
 | SIP requirement | SurakshaVoice implementation |
 |---|---|
 | Listens to user | Web Speech API `SpeechRecognition`, auto Hindi↔English detection (`src/lib/detectLanguage.ts`), Hindi in → Hindi out, English in → English out |
-| Understands with LLM/reasoning | Offline banking intent engine + optional Gemini path (`VITE_GEMINI_API_KEY`) |
-| Uses a simple tool | Ledger scan, PIN verification, account freeze, ticket creation, 1930 SOP |
-| Replies in speech | Natural Indian neural voice (Google TTS endpoint) with on-device SpeechSynthesis fallback |
+| Understands with LLM/reasoning | Local deterministic safety intents + hosted general assistant for other questions |
+| Uses a simple tool | Synthetic ledger reads, explicit confirmation, local-only state simulation, demo ticket, and safety guidance |
+| Replies in speech | Natural TTS remains the default, with on-device SpeechSynthesis as a fallback |
 | Testing/debugging experience | Latency strip, tool-call log, audit trail, resettable demo state |
 | Day-7 concepts | Four-state turn machine (`idle/listening/processing/speaking/interrupted`) |
 | Day-8/9 project | Single integrated web app + docs + Colab adaptation notes |
@@ -65,16 +65,17 @@ npm run preview
 
 ```mermaid
 flowchart LR
-  Mic[Microphone / typed input] --> ASR[ASR: Web Speech API or faster-whisper]
-  ASR --> NLU[Intent + fraud guardrails]
-  NLU -->|balance / statement| Tools[Read tools]
-  NLU -->|fraud intent| Risk[risk_engine_score 92/100]
-  Risk --> Confirm[Voice confirmation + demo PIN]
-  Confirm --> Freeze[freeze_account]
-  Confirm --> Ticket[create_fraud_ticket]
-  Freeze --> TTS[TTS: SpeechSynthesis]
+  Mic[Microphone / typed input] --> ASR[Browser speech recognition or typed input]
+  ASR --> NLU[Local intent + safety guardrails]
+  NLU -->|balance / statement| Tools[Synthetic sample data]
+  NLU -->|sample fraud scenario| Risk[Illustrative demo score]
+  Risk --> Confirm[Explicit spoken confirmation]
+  Confirm --> Sim[Local-only screen state simulation]
+  Sim --> Ticket[Local demo ticket]
+  Sim --> TTS[Natural TTS · device fallback]
   Ticket --> TTS
   TTS --> Speaker[Speaker / headphones]
+  Sim -. no external calls or submissions .-> Stop[Bank / payment / 1930 / reporting services]
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/SRS.md`](docs/SRS.md), [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md), [`docs/VIVA_QA.md`](docs/VIVA_QA.md) and [`docs/VOICE_TECH.md`](docs/VOICE_TECH.md).
@@ -93,16 +94,16 @@ colab/                   # SIP Colab adaptation notes/notebook
 
 ## Safety & ethics
 
-- No real banking integration. No real money movement.
-- Natural voice uses the unofficial Google Translate TTS endpoint for prototype accessibility; production should use licensed Azure AI Speech / Google Cloud TTS / Amazon Polly / ElevenLabs (see `docs/VOICE_TECH.md`).
-- No real customer data; all PII is synthetic.
-- PIN `1234` is a **demo vault secret**, never a real credential.
-- UI is labelled `SIMULATED DATA` throughout.
-- Agent never asks for OTP, CVV, UPI PIN, or net-banking password.
+- No real banking, UPI/payment, bank-notification, helpline, or reporting integrations. The displayed freeze, dispute, and ticket states are local-only demo changes.
+- No real customer or account data is used in the sample ledger. The displayed bank, branch, IFSC, balances, transactions, risk scores, and tickets are fictional.
+- Never enter real account details, PINs, OTPs, CVVs, passwords, or card numbers. The agent does not request them.
+- For an actual incident, contact your bank through a verified channel and call 1930 yourself; this app cannot do that for you.
+- Natural TTS is the primary voice path, with device SpeechSynthesis as fallback. Speech/text may be sent to the browser's speech service and hosted TTS/general-assistant providers; do not submit sensitive personal information.
+- The interface labels the simulated bank and local demo tickets; reset restores the synthetic sample state.
 
 ## Tech stack
 
-Python/Colab (SIP mapping), Whisper/faster-whisper path, Silero VAD concepts, Web Speech API, natural Indian TTS with device fallback, React + Vite + TypeScript, Web Audio-ready architecture, localStorage persistence, optional Gemini API, Git/GitHub.
+Python/Colab (SIP mapping), Whisper/faster-whisper concepts, Web Speech API, natural TTS with device fallback, React + Vite + TypeScript, localStorage persistence, hosted general-assistant endpoint, Git/GitHub.
 
 ## Team
 

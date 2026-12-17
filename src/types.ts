@@ -66,7 +66,7 @@ export interface ChatMessage {
 }
 
 export interface PendingAction {
-  kind: 'confirm_freeze'
+  kind: 'confirm_demo_freeze'
   transactionId: string
   amount: number
   merchant: string

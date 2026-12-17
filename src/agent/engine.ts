@@ -13,7 +13,7 @@ const nowTime = () =>
   new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 
 const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}-${Date.now().toString(36)}`
-const ticketId = () => `SV-2026-${String(Math.floor(1000 + Math.random() * 9000))}`
+const ticketId = () => `SV-DEMO-2026-${String(Math.floor(1000 + Math.random() * 9000))}`
 
 const has = (text: string, words: string[]) => words.some((word) => text.includes(word))
 
@@ -70,109 +70,116 @@ export function runAgentTurn(rawTranscript: string, state: AgentRuntimeState): A
     matched,
   })
 
-  // --- Multi-turn: confirmation / PIN for pending freeze ---------------------
-  if (pendingAction?.kind === 'confirm_freeze') {
+  // --- Multi-turn: explicit confirmation for a local-only demo freeze --------
+  if (pendingAction?.kind === 'confirm_demo_freeze') {
     const action = pendingAction
-    const confirmed = has(text, ['haan', 'ha', 'yes', 'confirm', 'freeze', 'block', 'kar do', 'karo', 'okay', 'ok', 'ji', 'pin', '1234', 'authorize'])
-    const cancelled = has(text, ['no', 'nahi', 'nahin', 'cancel', 'mat', 'rehne do', 'stop'])
+    const confirmed = /^(?:yes|yeah|yep|sure|okay|ok|confirm(?:ed)?|proceed|go ahead|do it|simulate(?: freeze)?|demo freeze|haan|han|ha|ji|kar do|karo|हाँ|हां|जी|ठीक है|कर दो|कर दीजिए)(?:$|[\s,.!?])/i.test(text)
+    const cancelled = /^(?:no|nope|nahi|nahin|cancel|stop|mat|rehne do|नहीं|ना|रहने दो)(?:$|[\s,.!?])/i.test(text)
     if (cancelled) {
-      toolCalls.push(makeTool('cancel_pending_action', 'Cancel pending freeze', 28, 'Customer chose not to freeze.'))
-      auditEvents.push(makeAudit('SurakshaVoice', 'FREEZE_CANCELLED', 'Customer cancelled freeze confirmation.', 'info'))
+      toolCalls.push(makeTool('cancel_demo_action', 'Cancel pending demo', 28, 'No demo state changed; no external action was taken.'))
+      auditEvents.push(makeAudit('SurakshaVoice Demo', 'DEMO_CANCELLED', 'User cancelled before the local simulation.', 'info'))
       pendingAction = null
-      return finish(hi ? 'Theek hai, main freeze cancel kar raha hoon. Lekin suspicious transaction track pe hai; jab chaho dobara boliye "block karo".' : 'Okay, I have cancelled the freeze. The suspicious transaction remains under watch. Say block anytime to freeze.')
+      return finish(hi ? 'Theek hai, demo cancel kar diya. Screen ki koi state nahi badli aur kisi bank ya service se contact nahi hua.' : 'Okay, I cancelled the demo. No screen state changed and no bank or service was contacted.')
     }
     if (!confirmed) {
-      return finish(hi ? 'Confirmation samajh nahi aaya. ₹45,000 wali transaction block karne ke liye "haan freeze karo" boliye ya PIN 1234 boliye.' : 'I did not catch the confirmation. Say yes freeze or PIN 1234 to block the ₹45,000 transaction.')
+      return finish(hi
+        ? 'Yeh sirf local demo hai; abhi kuch nahi badla. Aage badhne ke liye “haan, simulate freeze” boliye, ya cancel ke liye “nahi”. Apna real PIN, OTP ya password kabhi na boliye.'
+        : 'This is a local demo; nothing has changed yet. Say “yes, simulate freeze” to continue or “cancel” to stop. Never say a real PIN, OTP, or password.')
     }
 
-    toolCalls.push(makeTool('verify_customer_pin', 'Verify demo PIN', 116, 'PIN 1234 matched against simulated vault. No real credential used.'))
-    toolCalls.push(makeTool('freeze_account', 'Freeze savings account', 74, `Account ${state.account.accountMasked} moved ACTIVE → FROZEN (security lock).`))
-    toolCalls.push(makeTool('flag_transaction', 'Mark transaction disputed', 58, `${action.transactionId} flagged DISPUTED; beneficiary blocked.`))
-    toolCalls.push(makeTool('create_fraud_ticket', 'Create fraud ticket', 143, 'Ticket pushed to bank fraud cell + NCRP draft generated.'))
-    toolCalls.push(makeTool('notify_1930', 'Prepare 1930 action plan', 92, 'Golden-hour checklist generated with transaction UTR and customer phone.'))
+    toolCalls.push(makeTool('confirm_demo_action', 'Confirm demo request', 36, 'Explicit confirmation received; simulation only.'))
+    toolCalls.push(makeTool('simulate_account_freeze', 'Simulate account freeze', 74, `Local screen state only: sample account ${state.account.accountMasked} marked SIMULATED FROZEN; no bank contacted.`))
+    toolCalls.push(makeTool('simulate_transaction_dispute', 'Simulate disputed status', 58, `${action.transactionId} marked DISPUTED in the synthetic ledger only; no payment or beneficiary changed.`))
+    toolCalls.push(makeTool('create_demo_ticket', 'Create local demo ticket', 143, 'Ticket is stored in this demo only; nothing was sent to a bank or reporting service.'))
+    toolCalls.push(makeTool('show_fraud_guidance', 'Show safety guidance', 92, 'Guidance displayed locally; no call, SMS, notification, or report was sent.'))
 
     const createdTicket: FraudTicket = {
       id: ticketId(),
       createdAt: nowTime(),
       transactionId: action.transactionId,
       amount: action.amount,
-      reason: 'Customer reported unauthorized UPI debit during call-assisted social engineering; account frozen by voice agent.',
+      reason: 'Local demo only. Synthetic sample transaction; no report was submitted.',
       status: 'OPEN',
-      timeline: ['Voice alert received', 'PIN verified (demo)', 'Account frozen', 'Transaction disputed', '1930 checklist prepared'],
+      timeline: ['Demo request received', 'Explicit confirmation given', 'Sample account marked SIMULATED FROZEN', 'Synthetic transaction marked disputed', 'Safety guidance shown; no external contact or submission'],
     }
-    account = { ...state.account, status: 'FROZEN', lastUpdated: `Today · ${nowTime()} IST` }
+    account = { ...state.account, status: 'FROZEN', lastUpdated: `Demo session · ${nowTime()} IST` }
     transactions = state.transactions.map((txn) =>
-      txn.id === action.transactionId ? { ...txn, status: 'disputed', narration: `${txn.narration} FREEZE executed by SurakshaVoice at ${nowTime()}.` } : txn,
+      txn.id === action.transactionId ? { ...txn, status: 'disputed', narration: `${txn.narration} SIMULATED state change in local demo at ${nowTime()}; no bank contacted.` } : txn,
     )
     tickets = [createdTicket, ...state.tickets]
     auditEvents.push(
-      makeAudit('SurakshaVoice', 'ACCOUNT_FROZEN', `Account ${account.accountMasked} frozen after PIN verification.`, 'critical'),
-      makeAudit('Fraud Cell', 'TICKET_CREATED', `${createdTicket.id} opened for ₹${action.amount.toLocaleString('en-IN')} unauthorized debit.`, 'success'),
-      makeAudit('Customer', 'NOTIFY_1930', 'SMS sent: call 1930 and quote ticket; do not share OTP/PIN.', 'warn'),
+      makeAudit('SurakshaVoice Demo', 'SIMULATED_FREEZE', `Local demo state only: ${account.accountMasked} marked SIMULATED FROZEN.`, 'info'),
+      makeAudit('SurakshaVoice Demo', 'DEMO_TICKET_CREATED', `${createdTicket.id} saved locally; no case was filed or sent.`, 'info'),
+      makeAudit('SurakshaVoice Demo', 'SAFETY_GUIDANCE_SHOWN', '1930 and bank-contact guidance displayed; no call, SMS, or notification was sent.', 'info'),
     )
     pendingAction = null
     return finish(
       hi
-        ? `Done. ₹${action.amount.toLocaleString('en-IN')} wali transaction disputed mark kar di aur aapka account ab FROZEN hai. Fraud ticket ${createdTicket.id} ban gaya hai. Turant 1930 helpline call kijiye aur ticket number boliye — golden hour mein paise freeze hone ka chance rehta hai.`
-        : `Done. The ₹45,000 transaction is disputed and your account is now FROZEN. Fraud ticket ${createdTicket.id} has been created. Call 1930 within the golden hour and quote this ticket number.`,
+        ? `Demo complete. Screen par sample account ko SIMULATED FROZEN aur sample transaction ko DISPUTED mark kiya hai. Yeh local simulation hai—koi real account, payment, bank notification, 1930 call ya report nahi hui. Real fraud ho to apne bank ke verified channel se sampark karein aur 1930 par khud call karein.`
+        : `Demo complete. The sample account is marked SIMULATED FROZEN and the sample transaction DISPUTED on this screen only. This is local simulation; no real account, payment, bank notification, 1930 call, or report was changed or sent. For real fraud, contact your bank through a verified channel and call 1930 yourself.`,
     )
   }
 
+  // Explicit advice/info requests should not accidentally trigger the freeze simulation.
+  const isReportGuidanceIntent = has(text, ['1930', 'complaint', 'shikayat', 'ncrp', 'cybercrime', 'report', 'file complaint'])
+  const isScamAwarenessIntent = has(text, ['digital arrest', 'fake police', 'police call', 'cbi', 'ncb', 'scam awareness', 'kajse bachu', 'kya hota'])
+  const isBranchInfoIntent = has(text, ['branch', 'atm', 'ifsc', 'address', 'customer care', 'helpline'])
+
   // --- Fraud / scam intent ----------------------------------------------------
-  const fraudIntent = has(text, [
+  const fraudIntent = !isReportGuidanceIntent && !isScamAwarenessIntent && !isBranchInfoIntent && has(text, [
     'fraud', 'scam', 'unauthorized', 'unauthorised', 'unknown', 'anjaan', 'anjān', 'otp', 'digital arrest',
     'freeze', 'block', 'paise chale', 'paisa gaya', 'chale gaye', 'le gaye', 'dhokha', 'fraud ho', 'upi fraud', 'hack',
   ])
   if (fraudIntent) {
-    toolCalls.push(makeTool('verify_customer_context', 'Verify customer context', 38, 'Session matched to Raghav Parashar · XXXX 8921 · FULL KYC.'))
-    toolCalls.push(makeTool('inspect_ledger', 'Inspect recent ledger', 91, `High-risk outbound txn found: ₹${suspicious.amount.toLocaleString('en-IN')} · ${suspicious.id}.`))
-    toolCalls.push(makeTool('risk_engine_score', 'Score fraud risk', 67, 'Composite risk 92/100: new payee, high amount, assisted approval pattern.'))
+    toolCalls.push(makeTool('verify_demo_context', 'Load synthetic demo profile', 38, 'Fictional sample profile only; no identity, KYC, or real account was checked.'))
+    toolCalls.push(makeTool('inspect_demo_ledger', 'Inspect synthetic ledger', 91, `Sample transaction shown as high-risk: ₹${suspicious.amount.toLocaleString('en-IN')} · ${suspicious.id}.`))
+    toolCalls.push(makeTool('demo_risk_score', 'Show illustrative risk score', 67, 'Illustrative demo score 92/100; no bank or NPCI risk system was queried.'))
     auditEvents.push(
-      makeAudit('SurakshaVoice', 'FRAUD_INTENT', `Customer reported suspected fraud for ${suspicious.id}.`, 'critical'),
-      makeAudit('Risk Engine', 'RISK_92', 'Recommended immediate freeze + NCRP/1930 escalation.', 'warn'),
+      makeAudit('SurakshaVoice Demo', 'DEMO_FRAUD_FLOW', `Demo scenario opened for synthetic transaction ${suspicious.id}.`, 'info'),
+      makeAudit('Demo Risk Engine', 'DEMO_RISK_SCORE', 'Illustrative score only; no external service or bank system was contacted.', 'info'),
     )
-    pendingAction = { kind: 'confirm_freeze', transactionId: suspicious.id, amount: suspicious.amount, merchant: suspicious.merchant }
+    pendingAction = { kind: 'confirm_demo_freeze', transactionId: suspicious.id, amount: suspicious.amount, merchant: suspicious.merchant }
     return finish(
       hi
-        ? `Alert verified — aapki ₹45,000 wali UPI transaction (${suspicious.id}) high-risk lag rahi hai. Main ise turant block karke account FROZEN kar sakta hoon. Confirm karne ke liye “haan freeze karo” boliye ya demo PIN 1234 boliye.`
-        : `Alert verified — the ₹45,000 UPI transaction ${suspicious.id} looks high-risk. I can block it and freeze the account now. Say “yes freeze” or demo PIN 1234 to confirm.`,
+        ? `Yeh sample ₹45,000 transaction (${suspicious.id}) demo ledger mein high-risk dikhayi gayi hai; koi real account check nahi hua. Main sirf is screen par freeze simulation chala sakta hoon. Confirm ke liye “haan, simulate freeze” boliye; cancel ke liye “nahi”. Real PIN, OTP ya password kabhi share mat kijiye.`
+        : `The sample ₹45,000 transaction (${suspicious.id}) is flagged high-risk in this demo ledger; no real account was checked. I can simulate a freeze on this screen only. Say “yes, simulate freeze” to confirm or “cancel” to stop. Never share a real PIN, OTP, or password.`,
     )
   }
 
   // --- Balance -----------------------------------------------------------------
   if (has(text, ['balance', 'kitna hai', 'paise kitne', 'available', 'kitne paise'])) {
-    toolCalls.push(makeTool('fetch_balance', 'Fetch ledger balance', 44, 'Balance served from simulated core banking ledger.'))
-    auditEvents.push(makeAudit('SurakshaVoice', 'BALANCE_READ', 'Customer queried available balance.', 'info'))
-    return finish(hi ? `Aapka available balance ₹${state.account.balance.toLocaleString('en-IN')} hai. Account status ${state.account.status === 'ACTIVE' ? 'active' : 'frozen'} hai.` : `Your available balance is ₹${state.account.balance.toLocaleString('en-IN')}. Account status is ${state.account.status}.`)
+    toolCalls.push(makeTool('fetch_balance', 'Read synthetic demo balance', 44, 'Sample balance from the local demo ledger; no bank system was queried.'))
+    auditEvents.push(makeAudit('SurakshaVoice Demo', 'DEMO_BALANCE_READ', 'Sample balance displayed from synthetic local data.', 'info'))
+    return finish(hi ? `Demo ledger ka sample balance ₹${state.account.balance.toLocaleString('en-IN')} hai; yeh aapke real account ka data nahi hai. Screen par demo state ${state.account.status === 'ACTIVE' ? 'ACTIVE' : 'SIMULATED FROZEN'} hai.` : `The synthetic demo ledger shows ₹${state.account.balance.toLocaleString('en-IN')}; this is not your real account data. The local demo state is ${state.account.status === 'ACTIVE' ? 'ACTIVE' : 'SIMULATED FROZEN'}.`)
   }
 
   // --- Mini statement ----------------------------------------------------------
   if (has(text, ['transaction', 'statement', 'history', 'last 3', 'recent', 'लेन'])) {
-    toolCalls.push(makeTool('fetch_statement', 'Fetch last transactions', 72, 'Returned last 3 ledger entries.'))
-    auditEvents.push(makeAudit('SurakshaVoice', 'STATEMENT_READ', 'Customer requested recent transactions.', 'info'))
+    toolCalls.push(makeTool('fetch_statement', 'Read sample transactions', 72, 'Synthetic sample entries shown from the local demo ledger.'))
+    auditEvents.push(makeAudit('SurakshaVoice Demo', 'DEMO_STATEMENT_READ', 'Synthetic sample transactions displayed; no account history was accessed.', 'info'))
     const lines = state.transactions.slice(0, 3).map((txn) => `${txn.direction === 'debit' ? '-' : '+'}₹${txn.amount.toLocaleString('en-IN')} ${txn.merchant}`)
-    return finish(hi ? `Last transactions: ${lines.join(' | ')}. High-risk wali ₹45,000 entry ko aap boliye “block karo”.` : `Recent transactions: ${lines.join(' | ')}. You can say “block” to freeze the high-risk ₹45,000 entry.`)
+    return finish(hi ? `Yeh sirf demo ledger ki sample entries hain: ${lines.join(' | ')}. ₹45,000 sample ke liye “simulate freeze” bol sakte hain; koi real transaction access ya change nahi hota.` : `These are synthetic demo-ledger entries: ${lines.join(' | ')}. Say “simulate freeze” to open a confirmation for the sample ₹45,000 entry; no real transaction is accessed or changed.`)
   }
 
   // --- 1930 / complaint guidance ------------------------------------------------
-  if (has(text, ['1930', 'complaint', 'shikayat', 'ncrp', 'cybercrime', 'report kaise'])) {
-    toolCalls.push(makeTool('lookup_1930_sop', 'Load golden-hour SOP', 31, 'NCRP/1930 reporting checklist loaded.'))
-    auditEvents.push(makeAudit('SurakshaVoice', 'SOP_1930', 'Customer asked for fraud reporting steps.', 'info'))
-    return finish(hi ? 'Turant 1930 call kijiye — ye 24x7 national cyber helpline hai. Transaction ID/UTR, date-time, amount, aur bank details ready rakhiye. Fir cybercrime.gov.in par complaint file kijiye aur bank ko bhi dispute SMS bhejiye. Golden hour mein freeze ka chance sabse zyada hota hai.' : 'Call 1930 immediately — the national cyber fraud helpline. Keep transaction ID/UTR, time, amount and bank details ready, then file on cybercrime.gov.in and inform the bank. Speed is critical in the golden hour.')
+  if (isReportGuidanceIntent) {
+    toolCalls.push(makeTool('show_1930_guidance', 'Show cyber-fraud guidance', 31, 'Safety guidance shown locally; no call, SMS, or complaint was submitted.'))
+    auditEvents.push(makeAudit('SurakshaVoice Demo', 'GUIDANCE_REQUESTED', 'User asked how to report cyber fraud; no report or contact was made.', 'info'))
+    return finish(hi ? 'Yeh app sirf guidance deta hai; yeh 1930 par call, bank ko contact, SMS ya cybercrime complaint submit nahi kar sakta. Agar real cyber fraud hua hai, abhi khud 1930 par call karein, apne bank ke verified channel se sampark karein, aur cybercrime.gov.in par report karne par vichar karein. Apna OTP, UPI PIN ya password kisi ko na batayein.' : 'This app only provides guidance; it cannot call 1930, contact a bank, send SMS, or submit a cybercrime complaint. If this is real fraud, call 1930 yourself, contact your bank through a verified channel, and consider reporting at cybercrime.gov.in. Never share your OTP, UPI PIN, or password.')
   }
 
   // --- Digital arrest / scam awareness -----------------------------------------
-  if (has(text, ['digital arrest', 'fake police', 'police call', 'cbi', 'ncb', 'scam awareness', 'kajse bachu', 'kya hota'])) {
+  if (isScamAwarenessIntent) {
     toolCalls.push(makeTool('fraud_awareness_kb', 'Load scam awareness KB', 29, 'Digital arrest + impersonation playbook returned.'))
     auditEvents.push(makeAudit('SurakshaVoice', 'AWARENESS', 'Customer asked about digital arrest/impersonation scams.', 'info'))
-    return finish(hi ? 'Police, CBI, RBI ya bank kabhi phone pe OTP, UPI PIN ya paise transfer nahi maangte. “Digital arrest” ek scam hai. Line cut kijiye, family ko bataye, aur 1930/bank ko report kijiye.' : 'No police, CBI, RBI or bank officer asks for OTP, UPI PIN or transfers on a call. “Digital arrest” is a scam. Hang up, inform family, then call 1930 and your bank.')
+    return finish(hi ? 'Police, CBI, RBI ya bank ke naam par phone karne wala vyakti OTP, UPI PIN ya paise maange to share na karein; “digital arrest” ek common scam pattern hai. Call kaat kar apne bank ke verified channel se sampark karein aur zarurat par 1930 par khud call karein. Yeh demo kisi ko contact ya report nahi karta.' : 'Do not share an OTP, UPI PIN, or money with someone claiming to be police, CBI, RBI, or your bank; “digital arrest” is a common scam pattern. Hang up, contact your bank through a verified channel, and call 1930 yourself if needed. This demo does not contact or report to anyone.')
   }
 
   // --- Branch / helpline --------------------------------------------------------
-  if (has(text, ['branch', 'atm', 'ifsc', 'address', 'customer care', 'helpline'])) {
-    toolCalls.push(makeTool('branch_directory', 'Lookup branch directory', 35, 'Gwalior Main branch and official support channels returned.'))
-    auditEvents.push(makeAudit('SurakshaVoice', 'BRANCH_LOOKUP', 'Customer asked for branch/support details.', 'info'))
-    return finish(hi ? 'Suraksha Bank Gwalior Main branch: Jayaji Nagar, near Tower Chowk. IFSC SURB0001147. Official helpline 1800-419-8921 (simulated) aur fraud emergency ke liye 1930.' : 'Suraksha Bank Gwalior Main is in Jayaji Nagar, near Tower Chowk. IFSC SURB0001147. Simulated bank helpline 1800-419-8921; for cyber fraud call 1930.')
+  if (isBranchInfoIntent) {
+    toolCalls.push(makeTool('branch_directory', 'Show fictional branch example', 35, 'Branch and IFSC values are fictional demo data; no support channel exists for this demo bank.'))
+    auditEvents.push(makeAudit('SurakshaVoice Demo', 'DEMO_BRANCH_LOOKUP', 'Fictional branch example displayed; no real support details were provided.', 'info'))
+    return finish(hi ? 'Suraksha Bank, yeh branch aur yahan dikhaya gaya IFSC fictional demo data hain; is demo ka koi real branch ya helpline number nahi hai. Real issue ke liye apne bank ke official app ya card par diya verified number use karein. Cyber fraud ho to 1930 par khud call karein.' : 'Suraksha Bank, this branch, and the displayed IFSC are fictional demo data; this demo has no real branch or helpline number. For a real issue, use the verified number on your bank’s official app or card. For cyber fraud, call 1930 yourself.')
   }
 
   // --- Fallback: no banking intent matched → caller hands over to the general assistant ---

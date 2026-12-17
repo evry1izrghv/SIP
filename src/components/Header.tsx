@@ -10,10 +10,10 @@ export default function Header({ onOpenArchitecture, onJudgeDemo, onReset }: Hea
   return (
     <header className="topbar">
       <div className="brand-lockup">
-        <img className="brand-mark" src="/icons/icon-192.jpg" alt="SurakshaVoice logo" width={40} height={40} />
+        <img className="brand-mark" src="/icons/icon.svg" alt="SurakshaVoice logo" width={40} height={40} />
         <div>
           <div className="brand-name">Suraksha<em>Voice</em></div>
-          <div className="brand-tagline">UPI Fraud Shield · Voice-first</div>
+          <div className="brand-tagline">Banking safety demo · Voice-first</div>
         </div>
       </div>
 

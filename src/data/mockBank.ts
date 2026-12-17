@@ -1,19 +1,18 @@
 import type { Account, AuditEvent, ChatMessage, FraudTicket, Transaction } from '../types'
 
-export const SUSPICIOUS_TXN_ID = 'UPI260812084517'
-export const DEMO_PIN = '1234'
+export const SUSPICIOUS_TXN_ID = 'DEMO-UPI-084517'
 
 export const initialAccount: Account = {
   holderName: 'Raghav Parashar',
-  accountMasked: 'XXXX XXXX 8921',
-  accountType: 'Savings Plus · Individual',
-  ifsc: 'SURB0001147',
-  branch: 'Suraksha Bank · Gwalior Main, Jayaji Nagar',
-  kycStatus: 'FULL KYC · Aadhaar Verified',
-  phoneMasked: '+91 98XXX 01104',
+  accountMasked: 'DEMO ···· 0000',
+  accountType: 'Demo savings profile',
+  ifsc: 'DEMO0000001',
+  branch: 'Fictional demo branch · Gwalior',
+  kycStatus: 'SYNTHETIC · NOT VERIFIED',
+  phoneMasked: 'DEMO ONLY · NO PHONE',
   balance: 85000,
   status: 'ACTIVE',
-  lastUpdated: '18 Dec 2026 · 16:41 IST',
+  lastUpdated: 'Local demo · sample data',
 }
 
 export const seedTransactions: Transaction[] = [
@@ -26,10 +25,10 @@ export const seedTransactions: Transaction[] = [
     direction: 'debit',
     risk: 'high',
     status: 'completed',
-    narration: 'UPI Collect approved on IVR-guided call; device fingerprint mismatch; location anomaly flagged by NPCI risk engine.',
+    narration: 'Synthetic sample only; no UPI transfer, device check, location check, or NPCI risk-system query occurred.',
   },
   {
-    id: 'UPI260812083113',
+    id: 'DEMO-UPI-083113',
     occurredAt: 'Today · 09:14 IST',
     merchant: 'MITS Canteen UPI',
     upiId: 'mits.canteen@oksbi',
@@ -37,21 +36,21 @@ export const seedTransactions: Transaction[] = [
     direction: 'debit',
     risk: 'low',
     status: 'completed',
-    narration: 'Routine on-campus merchant payment.',
+    narration: 'Synthetic sample transaction for interface demonstration only.',
   },
   {
-    id: 'NEFT260811074420',
+    id: 'DEMO-NEFT-074420',
     occurredAt: 'Yesterday · 18:45 IST',
     merchant: 'Scholarship credit · MP State',
-    upiId: 'NEFT · NPCI REF 811074420',
+    upiId: 'DEMO TRANSFER · SAMPLE',
     amount: 12000,
     direction: 'credit',
     risk: 'low',
     status: 'completed',
-    narration: 'Monthly stipend and scholarship disbursement.',
+    narration: 'Synthetic sample credit for interface demonstration only.',
   },
   {
-    id: 'UPI260810062198',
+    id: 'DEMO-UPI-062198',
     occurredAt: '07 Dec · 20:02 IST',
     merchant: 'Swiggy',
     upiId: 'swiggy@icici',
@@ -59,19 +58,19 @@ export const seedTransactions: Transaction[] = [
     direction: 'debit',
     risk: 'low',
     status: 'completed',
-    narration: 'Routine food delivery payment.',
+    narration: 'Synthetic sample debit for interface demonstration only.',
   },
 ]
 
 export const seedTickets: FraudTicket[] = [
   {
-    id: 'SV-2025-0091',
-    createdAt: '02 Dec 2025',
-    transactionId: 'CARD-2214',
+    id: 'SV-DEMO-2026-0091',
+    createdAt: 'Demo seed',
+    transactionId: 'DEMO-CARD-2214',
     amount: 3000,
-    reason: 'Card-not-present alert · customer confirmed safe',
-    status: 'ESCALATED',
-    timeline: ['Alert raised', 'Customer verified', 'Risk cleared by fraud cell'],
+    reason: 'Local-only demo entry; no report or bank case was created.',
+    status: 'OPEN',
+    timeline: ['Synthetic demo alert', 'No identity check performed', 'No external case created'],
   },
 ]
 
@@ -79,25 +78,25 @@ export const seedAudit: AuditEvent[] = [
   {
     id: 'aud-seed-1',
     at: '16:41:02',
-    actor: 'NPCI Risk Engine',
-    action: 'ANOMALY_SCORE',
-    detail: 'Txn UPI260812084517 scored 92/100 — unusual amount, new payee, call-assisted approval.',
-    severity: 'critical',
+    actor: 'Demo Risk Engine',
+    action: 'DEMO_RISK_SCORE',
+    detail: 'Synthetic sample scored 92/100 for illustration; no NPCI or bank risk system was queried.',
+    severity: 'info',
   },
   {
     id: 'aud-seed-2',
     at: '16:41:03',
-    actor: 'Suraksha Bank Core',
-    action: 'WATCHLIST',
-    detail: 'Beneficiary helpdesk.verify98@payupi added to 72-hour review watchlist.',
-    severity: 'warn',
+    actor: 'Local Demo Ledger',
+    action: 'DEMO_WATCHLIST',
+    detail: 'Sample beneficiary appears in this UI only; no bank watchlist was updated.',
+    severity: 'info',
   },
   {
     id: 'aud-seed-3',
     at: '16:41:05',
-    actor: 'Customer Care',
-    action: 'PROACTIVE_ALERT',
-    detail: 'SMS + IVR alert dispatched to +91 98XXX 01104 for suspicious debit.',
+    actor: 'SurakshaVoice Demo',
+    action: 'DEMO_ALERT',
+    detail: 'A sample alert is shown in this UI only; no SMS, IVR, or notification was sent.',
     severity: 'info',
   },
 ]
@@ -107,12 +106,12 @@ export const welcomeMessages: ChatMessage[] = [
     id: 'welcome-agent',
     role: 'agent',
     at: '16:41:00',
-    text: 'Namaste Raghav! Fraud ho gaya? Seedha boliye: “₹45,000 gaya, block karo.”',
+    text: 'Namaste Raghav! Yeh sirf demo hai. Sample ₹45,000 scenario ke liye boliye: “fraud demo, simulate freeze.”',
   },
 ]
 
 export const quickPrompts = [
-  '₹45,000 gaya — block karo',
+  'Demo: ₹45,000 sample — simulate freeze',
   'Balance batao',
   'Last 3 transactions',
   '1930 pe complaint',

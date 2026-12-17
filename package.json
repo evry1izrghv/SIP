@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "SurakshaVoice - SIP 2026 Banking & Finance voice AI demo: real-time UPI fraud reporting and simulated instant account freeze.",
+  "description": "SurakshaVoice — voice-first banking safety simulation using fictional data; no live banking actions.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",

@@ -1,12 +1,12 @@
 import { AudioLines, Ear, Landmark, MessageSquareText, Mic, ShieldCheck, Volume2, Wrench, X } from 'lucide-react'
 
 const stages = [
-  { icon: Mic, title: '01 · Voice In', body: 'Browser Web Speech ASR, hi-IN/en-IN auto-detected per utterance. Hindi in → Hindi out, English in → English out. Barge-in cancels TTS.', sip: 'SIP S1' },
-  { icon: Ear, title: '02 · Intent + NLU', body: 'Deterministic Hindi/English keyword engine in src/agent/engine.ts — no black-box guessing. Low confidence → safe fallback, never a wrong freeze.', sip: 'SIP S4' },
-  { icon: Wrench, title: '03 · Bank Tools (15)', body: 'Ledger read, risk score 92/100, PIN step-up, freeze, dispute flag, fraud ticket, 1930 golden-hour checklist. Every write needs explicit confirm.', sip: 'SIP S1 tools' },
-  { icon: Landmark, title: '04 · Core Banking Seam', body: 'Two seams only: read = LedgerAdapter (mockRaghav ledger today → CBS read API), write = idempotency-keyed tool API. No agent changes at swap time.', sip: 'Day 1 cascade' },
-  { icon: ShieldCheck, title: '05 · Audit + Guardrails', body: 'Append-only audit trail (WORM in prod), confirmation state machine, demo PIN 1234, prompt-injection patterns, 1930 hand-off. Nothing moves on interpretation alone.', sip: 'Day 7 machine' },
-  { icon: Volume2, title: '06 · Voice Out', body: 'Natural Indian neural voice (Google endpoint) with sentence chunking; falls back to on-device SpeechSynthesis offline. Latency <800 ms/turn, measured live.', sip: 'SIP S3' },
+  { icon: Mic, title: '01 · Voice In', body: 'Browser SpeechRecognition supports Hindi/English input where available. Typed input remains available. No call recording or bank identity check is performed.', sip: 'Browser API' },
+  { icon: Ear, title: '02 · Intent + NLU', body: 'A deterministic local Hindi/English intent engine handles the sample fraud, balance, statement, and safety-guidance flows.', sip: 'Local demo logic' },
+  { icon: Wrench, title: '03 · Demo Tools', body: 'Synthetic ledger reads and an illustrative risk score. Any freeze/dispute is only a local screen-state simulation after an explicit spoken confirmation.', sip: 'No live actions' },
+  { icon: Landmark, title: '04 · Integration Seam', body: 'Future integration concept only. No core-banking API, UPI/payment network, bank, SMS provider, helpline, or reporting portal is connected.', sip: 'Not implemented' },
+  { icon: ShieldCheck, title: '05 · Audit + Guardrails', body: 'Local demo log and confirmation state machine. The app does not collect real PINs, OTPs, passwords, CVVs, or card numbers.', sip: 'Local only' },
+  { icon: Volume2, title: '06 · Voice Out', body: 'Natural neural voice remains the default path, with sentence chunking and on-device SpeechSynthesis as a fallback if network TTS is unavailable.', sip: 'Natural first' },
 ]
 
 export default function ArchitectureModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -15,10 +15,10 @@ export default function ArchitectureModal({ open, onClose }: { open: boolean; on
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div className="architecture-modal" role="dialog" aria-modal="true" aria-label="SurakshaVoice architecture" onClick={(event) => event.stopPropagation()}>
         <div className="modal-head">
-          <div><p className="eyebrow"><AudioLines size={13} /> Enterprise / bank-grade integration — SIP S1→S4, Day 1→Day 7</p><h2>System <span>Architecture</span></h2></div>
+          <div><p className="eyebrow"><AudioLines size={13} /> Demo architecture · local-only simulation</p><h2>System <span>Architecture</span></h2></div>
           <button className="btn btn-icon" onClick={onClose} aria-label="Close architecture"><X size={18} /></button>
         </div>
-        <p className="modal-intro">Voice-in → voice-out, bank-grade. Cascaded pipeline (ASR → NLU → Tools → TTS) with a four-state turn machine: <b>Idle → Listening → Processing → Speaking</b>, plus <b>Interrupted</b> on barge-in. Language mirrors automatically — Hindi बोलिए, Hindi सुनेंगे.</p>
+        <p className="modal-intro">Voice-in → voice-out through a browser demo pipeline (ASR → intent → local simulation → TTS). The dashboard uses synthetic sample data only; no real banking, payment, notification, helpline, or reporting service is connected. Hindi बोलिए, Hindi सुनेंगे.</p>
         <div className="architecture-flow">
           {stages.map((stage, index) => (
             <div className="arch-stage" key={stage.title}>
@@ -31,8 +31,8 @@ export default function ArchitectureModal({ open, onClose }: { open: boolean; on
           ))}
         </div>
         <div className="modal-foot">
-          <span><MessageSquareText size={14} /> Integration seams: LedgerAdapter (read) + Tool API (write, idempotency-keyed) + WORM audit — see docs/BANK_INTEGRATION.md.</span>
-          <span>Exhibition: Judge Demo → show latency strip → architecture modal → Q&amp;A. 18 Dec 2026.</span>
+          <span><MessageSquareText size={14} /> Future integration concepts are documented in docs/BANK_INTEGRATION.md; none are active in this demo.</span>
+          <span>Demo flow: sample alert → explicit confirmation → local-only state change → safety guidance.</span>
         </div>
       </div>
     </div>

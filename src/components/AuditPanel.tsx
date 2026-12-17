@@ -11,8 +11,8 @@ export default function AuditPanel({ audit, tickets }: AuditPanelProps) {
     <details className="guardian">
       <summary>
         <ScrollText size={14} />
-        <span><b>Guardian log</b> — audit trail, fraud tickets &amp; 1930 SOP</span>
-        <em>{audit.length} events · {tickets.length} ticket{tickets.length === 1 ? '' : 's'}</em>
+        <span><b>Guardian log</b> — local demo audit &amp; safety guidance</span>
+        <em>{audit.length} events · {tickets.length} demo ticket{tickets.length === 1 ? '' : 's'}</em>
         <ChevronDown size={16} className="guardian-chevron" />
       </summary>
       <div className="guardian-body">
@@ -28,17 +28,17 @@ export default function AuditPanel({ audit, tickets }: AuditPanelProps) {
           </ul>
         </div>
         <div className="guardian-col">
-          <div className="guardian-head"><Ticket size={13} /> Fraud tickets</div>
+          <div className="guardian-head"><Ticket size={13} /> Local demo tickets</div>
           <div className="ticket-list">
             {tickets.map((ticket) => (
               <div key={ticket.id} className="ticket-card">
-                <div className="ticket-card-head"><b>{ticket.id}</b><span>{ticket.status}</span></div>
+                <div className="ticket-card-head"><b>{ticket.id}</b><span>DEMO ONLY · {ticket.status}</span></div>
                 <p>₹{ticket.amount.toLocaleString('en-IN')} · {ticket.transactionId}</p>
                 <ol>{ticket.timeline.map((step) => <li key={step}>{step}</li>)}</ol>
               </div>
             ))}
           </div>
-          <div className="sop-card"><ShieldCheck size={13} /><b>Golden hour SOP</b><p>1930 call karo → ticket number bolo → bank app se freeze → cybercrime.gov.in par complaint.</p></div>
+          <div className="sop-card"><ShieldCheck size={13} /><b>For a real incident</b><p>Contact your bank using a verified channel and call 1930 yourself. This app cannot call, freeze an account, send notifications, or submit a report.</p></div>
         </div>
       </div>
     </details>
