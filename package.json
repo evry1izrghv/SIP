@@ -1,0 +1,26 @@
+{
+  "name": "surakshavoice-sip-2026",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SurakshaVoice - SIP 2026 Banking & Finance voice AI demo: real-time UPI fraud reporting and simulated instant account freeze.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "lint": "npm run typecheck"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "lucide-react": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "typescript": "latest",
+    "vite": "latest"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  }
+}
