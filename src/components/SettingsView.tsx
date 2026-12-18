@@ -251,7 +251,7 @@ export function SettingsView({
               <h3 className="text-sm font-semibold text-amber-950">Puter data-sharing notice</h3>
               <p className="mt-1 text-xs leading-relaxed text-amber-900">
                 If you opt in, the text of each message you submit (typed text or a completed transcript),
-                selected recent chat history, custom prompt, and any included memory, reference, or demo context
+                selected recent chat history, custom prompt, and any included memory, reference, or local simulation context
                 will be sent from this browser to Puter.js and the model provider it uses. Puter may ask you to
                 sign in or authorize access; their privacy terms and account-specific limits or costs apply.
               </p>

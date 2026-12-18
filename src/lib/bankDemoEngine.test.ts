@@ -5,9 +5,10 @@ import {
   createInitialBankDemoState,
   executeDemoFreeze,
   processBankDemoTurn,
+  requestSimulatedFreeze,
 } from './bankDemoEngine';
 
-test('processBankDemoTurn enforces two-step confirmation before freezing demo account', () => {
+test('processBankDemoTurn enforces two-step confirmation before changing the local simulation', () => {
   const initial = createInitialBankDemoState('sbi', true);
   assert.equal(initial.accountStatus, 'ACTIVE');
   assert.equal(initial.pendingFreeze, false);
@@ -24,8 +25,27 @@ test('processBankDemoTurn enforces two-step confirmation before freezing demo ac
   assert.equal(step2.nextState.accountStatus, 'FROZEN');
   assert.equal(step2.nextState.upiStatus, 'BLOCKED');
   assert.equal(step2.nextState.pendingFreeze, false);
-  assert.ok(step2.nextState.demoReferenceId?.startsWith('DEMO-SV-'));
+  assert.ok(step2.nextState.demoReferenceId?.startsWith('SIM-SV-'));
   assert.equal(step2.nextState.transactions[0].status, 'DISPUTED');
+});
+
+test('fraud guidance alone does not request a simulated account freeze', () => {
+  const initial = createInitialBankDemoState('sbi', true);
+  const outcome = processBankDemoTurn(initial, 'Someone sent me a fake QR scam link');
+
+  assert.equal(outcome.actionTaken, 'none');
+  assert.equal(outcome.nextState.pendingFreeze, false);
+  assert.equal(outcome.nextState.accountStatus, 'ACTIVE');
+});
+
+test('requestSimulatedFreeze opens a confirmation step without changing the account status', () => {
+  const initial = createInitialBankDemoState('hdfc', true);
+  const pending = requestSimulatedFreeze(initial);
+
+  assert.equal(pending.pendingFreeze, true);
+  assert.equal(pending.accountStatus, 'ACTIVE');
+  assert.equal(pending.upiStatus, 'ACTIVE');
+  assert.equal(requestSimulatedFreeze(pending), pending);
 });
 
 test('processBankDemoTurn safely aborts pending freeze when user says cancel or nahi', () => {

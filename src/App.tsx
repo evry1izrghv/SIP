@@ -13,6 +13,7 @@ import {
   cancelDemoPendingFreeze,
   createInitialBankDemoState,
   executeDemoFreeze,
+  requestSimulatedFreeze,
 } from './lib/bankDemoEngine';
 import {
   clearMemoryStores,
@@ -279,6 +280,10 @@ export default function App() {
     }));
   }, []);
 
+  const handleRequestDemoFreeze = useCallback(() => {
+    setDemoBankState((prev) => requestSimulatedFreeze(prev));
+  }, []);
+
   const handleConfirmDemoFreeze = useCallback(() => {
     setDemoBankState((prev) => executeDemoFreeze(prev));
   }, []);
@@ -334,6 +339,7 @@ export default function App() {
             onDismissError={clearError}
             onSelectDemoBank={handleSelectDemoBank}
             onToggleDemoEnabled={handleToggleDemoEnabled}
+            onRequestDemoFreeze={handleRequestDemoFreeze}
             onConfirmDemoFreeze={handleConfirmDemoFreeze}
             onCancelDemoFreeze={handleCancelDemoFreeze}
             onResetDemoBank={handleResetDemoBank}

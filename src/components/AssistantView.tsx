@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   ArrowUp,
   ExternalLink,
-  Lock,
   Phone,
   Plus,
   QrCode,
@@ -25,6 +24,7 @@ import type {
   VoiceState,
 } from '../types';
 import {DemoBankCard} from './DemoBankCard';
+import {FreezeAccountDialog} from './FreezeAccountDialog';
 import {VoiceOrb} from './VoiceOrb';
 
 interface AssistantViewProps {
@@ -57,6 +57,7 @@ interface AssistantViewProps {
   onDismissError: () => void;
   onSelectDemoBank: (bankId: DemoBankId) => void;
   onToggleDemoEnabled: () => void;
+  onRequestDemoFreeze: () => void;
   onConfirmDemoFreeze: () => void;
   onCancelDemoFreeze: () => void;
   onResetDemoBank: () => void;
@@ -70,26 +71,19 @@ const LANGUAGE_OPTIONS: Array<{id: LanguageMode; label: string}> = [
 
 const QUICK_ACTIONS = [
   {
-    label: 'Block my account',
-    prompt: 'Mere account se anjaan Rs. 45,000 UPI debit hua hai, turant block my account.',
-    Icon: Lock,
-  },
-  {
-    label: 'Freeze recent UPI',
-    prompt: 'Freeze recent UPI transaction, unknown debit detected.',
+    kind: 'message',
+    label: 'UPI fraud guidance',
+    prompt: 'An unknown UPI debit appeared. What should I do now?',
     Icon: ShieldAlert,
   },
   {
-    label: 'Fake QR scam',
-    prompt: 'Someone sent a QR code saying I will receive money if I scan it.',
+    kind: 'message',
+    label: 'Fake QR or collect request',
+    prompt: 'Someone asked me to scan a QR code to receive money. Is this safe?',
     Icon: QrCode,
   },
-  {
-    label: '1930 helpline',
-    prompt: '1930 helpline par complaint kaise karein?',
-    Icon: Phone,
-  },
-];
+  {kind: 'link', label: 'Call 1930', href: 'tel:1930', Icon: Phone},
+] as const;
 
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleTimeString('en-IN', {
@@ -128,17 +122,23 @@ export function AssistantView({
   onDismissError,
   onSelectDemoBank,
   onToggleDemoEnabled,
+  onRequestDemoFreeze,
   onConfirmDemoFreeze,
   onCancelDemoFreeze,
   onResetDemoBank,
 }: AssistantViewProps) {
   const [draftText, setDraftText] = useState('');
+  const [isFreezeDialogOpen, setIsFreezeDialogOpen] = useState(false);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (messages.length === 0 && !interimTranscript.trim() && !streamingAssistantText.trim()) return;
     threadEndRef.current?.scrollIntoView({behavior: 'smooth', block: 'end'});
   }, [messages.length, interimTranscript, streamingAssistantText]);
+
+  useEffect(() => {
+    if (demoBankState.pendingFreeze) setIsFreezeDialogOpen(true);
+  }, [demoBankState.pendingFreeze]);
 
   const hasAssistantReply = messages.some((m) => m.role === 'assistant' && !m.error);
   const isThinkingOrTranscribing =
@@ -327,6 +327,7 @@ export function AssistantView({
           <DemoBankCard
             bankState={demoBankState}
             onSelectBank={onSelectDemoBank}
+            onOpenFreezeFlow={() => setIsFreezeDialogOpen(true)}
             onToggleEnabled={onToggleDemoEnabled}
             onConfirmFreeze={onConfirmDemoFreeze}
             onCancelFreeze={onCancelDemoFreeze}
@@ -366,19 +367,37 @@ export function AssistantView({
                   </h2>
 
                   <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {QUICK_ACTIONS.map(({label, prompt, Icon}) => (
-                      <button
-                        key={label}
-                        type="button"
-                        onClick={() => onSendMessage(prompt)}
-                        className="flex min-h-[52px] items-center gap-3 rounded-2xl border border-white/90 bg-white/70 px-4 py-3 text-left text-sm font-medium text-slate-800 transition-all hover:bg-white hover:shadow-sm"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-blue-700">
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span className="truncate">{label}</span>
-                      </button>
-                    ))}
+                    {QUICK_ACTIONS.map((action) => {
+                      const Icon = action.Icon;
+                      if (action.kind === 'link') {
+                        return (
+                          <a
+                            key={action.label}
+                            href={action.href}
+                            className="flex min-h-[52px] items-center gap-3 rounded-2xl border border-white/90 bg-white/70 px-4 py-3 text-left text-sm font-medium text-slate-800 transition-all hover:bg-white hover:shadow-sm"
+                          >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-700">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="truncate">{action.label}</span>
+                          </a>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={action.label}
+                          type="button"
+                          onClick={() => onSendMessage(action.prompt)}
+                          className="flex min-h-[52px] items-center gap-3 rounded-2xl border border-white/90 bg-white/70 px-4 py-3 text-left text-sm font-medium text-slate-800 transition-all hover:bg-white hover:shadow-sm"
+                        >
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-blue-700">
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span className="truncate">{action.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               ) : (
@@ -568,6 +587,16 @@ export function AssistantView({
           </section>
         </div>
       </div>
+      <FreezeAccountDialog
+        open={isFreezeDialogOpen}
+        bankState={demoBankState}
+        onSelectBank={onSelectDemoBank}
+        onRequestFreeze={onRequestDemoFreeze}
+        onConfirmFreeze={onConfirmDemoFreeze}
+        onCancelFreeze={onCancelDemoFreeze}
+        onResetSimulation={onResetDemoBank}
+        onClose={() => setIsFreezeDialogOpen(false)}
+      />
     </div>
   );
 }
