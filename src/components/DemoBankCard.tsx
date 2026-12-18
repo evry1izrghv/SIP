@@ -7,6 +7,7 @@ import {BankEmblem} from './BankEmblem';
 interface DemoBankCardProps {
   bankState: DemoBankState;
   onSelectBank: (bankId: DemoBankId) => void;
+  onOpenFreezeFlow: () => void;
   onToggleEnabled: () => void;
   onConfirmFreeze: () => void;
   onCancelFreeze: () => void;
@@ -23,6 +24,7 @@ const BANK_TABS: Array<{id: DemoBankId; label: string}> = [
 export function DemoBankCard({
   bankState,
   onSelectBank,
+  onOpenFreezeFlow,
   onToggleEnabled,
   onConfirmFreeze,
   onCancelFreeze,
@@ -43,7 +45,7 @@ export function DemoBankCard({
 
   return (
     <section
-      aria-label="Simulated Indian Bank Integration Demo"
+      aria-label="Sample account status and local simulation"
       data-testid="demo-bank-card"
       className="rounded-3xl border border-white/80 glass-surface p-3.5 sm:p-4 transition-all"
     >
@@ -74,11 +76,11 @@ export function DemoBankCard({
                 }`}
               >
                 {!bankState.enabled
-                  ? 'DEMO OFF'
+                  ? 'SIMULATION OFF'
                   : isFrozen
                     ? 'SIMULATED FROZEN'
                     : isPending
-                      ? 'CONFIRM DEMO FREEZE'
+                      ? 'AWAITING CONFIRMATION'
                       : 'SIMULATED ACTIVE'}
               </span>
               {suspiciousTxn && bankState.enabled && (
@@ -89,18 +91,28 @@ export function DemoBankCard({
                   </span>
                 </>
               )}
-              <span className="hidden sm:inline text-slate-400">· Simulated Demo</span>
+              <span className="text-slate-500">· Local simulation only</span>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={onOpenFreezeFlow}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-rose-800 whitespace-nowrap"
+          >
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">{isPending ? 'Review request' : isFrozen ? 'View status' : 'Freeze my account'}</span>
+            <span className="sm:hidden">{isPending ? 'Review' : isFrozen ? 'Status' : 'Freeze'}</span>
+          </button>
           {isExpanded && (
             <>
               <button
                 type="button"
                 onClick={onResetDemo}
-                aria-label="Reset bank demo"
+                aria-label="Reset local simulation"
                 className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-slate-200/80 bg-white/80 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-white whitespace-nowrap"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
@@ -110,6 +122,7 @@ export function DemoBankCard({
               <button
                 type="button"
                 onClick={onToggleEnabled}
+                aria-label={bankState.enabled ? 'Pause local simulation' : 'Resume local simulation'}
                 aria-pressed={bankState.enabled}
                 className={`inline-flex min-h-[34px] items-center rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                   bankState.enabled
@@ -117,7 +130,7 @@ export function DemoBankCard({
                     : 'border-slate-200 bg-white/70 text-slate-500'
                 }`}
               >
-                {bankState.enabled ? 'On' : 'Off'}
+                {bankState.enabled ? 'Pause' : 'Resume'}
               </button>
             </>
           )}
@@ -126,10 +139,10 @@ export function DemoBankCard({
             type="button"
             onClick={() => setIsExpanded((v) => !v)}
             aria-expanded={isExpanded}
-            aria-label={isExpanded ? 'Collapse simulated bank panel' : 'Manage simulated bank demo'}
+            aria-label={isExpanded ? 'Hide sample account details' : 'View sample account details'}
             className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-slate-200/80 bg-white/80 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-white whitespace-nowrap"
           >
-            <span>{isExpanded ? 'Hide' : 'Manage'}</span>
+            <span>{isExpanded ? 'Hide' : 'Accounts'}</span>
             {isExpanded ? (
               <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
@@ -143,8 +156,8 @@ export function DemoBankCard({
       {isExpanded && (
         <div className="mt-3 space-y-2.5 border-t border-slate-200/60 pt-3">
           <div
-            role="group"
-            aria-label="Select simulated Indian bank"
+            role="tablist"
+            aria-label="Choose sample account"
             className="grid grid-cols-4 gap-1.5 rounded-2xl glass-pill-bar p-1"
           >
             {BANK_TABS.map((tab) => {
@@ -153,6 +166,8 @@ export function DemoBankCard({
                 <button
                   key={tab.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => onSelectBank(tab.id)}
                   className={`flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-2 py-1 text-xs font-medium transition-all whitespace-nowrap ${
                     active
@@ -194,7 +209,7 @@ export function DemoBankCard({
                       {isFrozen
                         ? 'SIMULATED FROZEN'
                         : isPending
-                          ? 'CONFIRM DEMO FREEZE'
+                          ? 'AWAITING CONFIRMATION'
                           : 'SIMULATED ACTIVE'}
                     </span>
                   </div>
@@ -258,7 +273,7 @@ export function DemoBankCard({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/80 bg-amber-50/85 px-3.5 py-2.5"
                 >
                   <p className="text-xs font-medium text-amber-950">
-                    Say “Haan freeze karo” or tap Confirm Demo Freeze. This changes only the demo screen.
+                    Confirm only if you want to update this local simulation. No real bank is connected.
                   </p>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
@@ -275,7 +290,7 @@ export function DemoBankCard({
                       className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800 whitespace-nowrap"
                     >
                       <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Confirm Demo Freeze</span>
+                      <span>Confirm local freeze</span>
                     </button>
                   </div>
                 </div>
@@ -286,7 +301,7 @@ export function DemoBankCard({
                   data-testid="demo-freeze-ref"
                   className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/75 px-3.5 py-2 text-xs text-rose-900"
                 >
-                  <span>Simulated Demo Lock Active</span>
+                  <span>Local sample state updated</span>
                   <span className="font-mono font-semibold tabular-nums">
                     {bankState.demoReferenceId}
                   </span>

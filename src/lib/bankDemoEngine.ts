@@ -134,8 +134,8 @@ export function createInitialBankDemoState(
     auditLog: [
       {
         id: `log-init-${Date.now()}`,
-        label: 'Demo Bank Linked',
-        detail: `${profile.shortCode} ${profile.accountMask} ready (Simulated Sandbox)`,
+        label: 'Sample account ready',
+        detail: `${profile.shortCode} ${profile.accountMask} · local simulation only`,
         timeLabel: 'Just now',
         tone: 'neutral',
       },
@@ -152,7 +152,7 @@ export function executeDemoFreeze(state: DemoBankState): DemoBankState {
     minute: '2-digit',
   });
   const suffix = String(Math.floor(1000 + Math.random() * 9000));
-  const refId = state.demoReferenceId || `DEMO-SV-${suffix}`;
+  const refId = state.demoReferenceId || `SIM-SV-${suffix}`;
 
   return {
     ...state,
@@ -166,8 +166,8 @@ export function executeDemoFreeze(state: DemoBankState): DemoBankState {
     auditLog: [
       {
         id: `log-freeze-${Date.now()}`,
-        label: 'Account Frozen & UPI Blocked (Demo)',
-        detail: `${state.shortCode} ${state.accountMask} locked · Ref ${refId}`,
+        label: 'Local simulation updated',
+        detail: `${state.shortCode} ${state.accountMask} · sample status changed · Ref ${refId}`,
         timeLabel: nowLabel,
         tone: 'critical',
       },
@@ -199,6 +199,34 @@ export function cancelDemoPendingFreeze(state: DemoBankState): DemoBankState {
   };
 }
 
+export function requestSimulatedFreeze(state: DemoBankState): DemoBankState {
+  if (!state.enabled || state.pendingFreeze || state.accountStatus === 'FROZEN') return state;
+
+  const suspiciousTxn = state.transactions.find((transaction) => transaction.suspicious)
+    ?? state.transactions[0];
+  const nowLabel = new Date().toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  return {
+    ...state,
+    pendingFreeze: true,
+    auditLog: [
+      {
+        id: `log-freeze-request-${Date.now()}`,
+        label: 'Freeze request awaiting confirmation',
+        detail: suspiciousTxn
+          ? `${state.shortCode} ${state.accountMask} · sample UPI transaction awaiting confirmation`
+          : `${state.shortCode} ${state.accountMask} · awaiting confirmation`,
+        timeLabel: nowLabel,
+        tone: 'warning',
+      },
+      ...state.auditLog,
+    ],
+  };
+}
+
 function includesAny(text: string, terms: string[]): boolean {
   return terms.some((t) => text.includes(t));
 }
@@ -224,10 +252,6 @@ export function processBankDemoTurn(state: DemoBankState, rawText: string): Bank
     .replace(/[.!?,।]+/g, ' ')
     .replace(/\s+/g, ' ');
   const suspiciousTxn = state.transactions.find((t) => t.suspicious) ?? state.transactions[0];
-  const nowLabel = new Date().toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
   // Step 2: Handle explicit confirmation or cancellation of a pending simulation.
   if (state.pendingFreeze) {
@@ -243,7 +267,7 @@ export function processBankDemoTurn(state: DemoBankState, rawText: string): Bank
       return {
         nextState,
         actionTaken: 'cancelled',
-        demoContextNote: `DEMO SANDBOX: The pending simulated freeze on ${nextState.bankName} (${nextState.accountMask}) was cancelled. The demo account remains ACTIVE. For a real incident, call 1930 and your bank through an official channel.`,
+        demoContextNote: `LOCAL SIMULATION: The pending freeze on the sample ${nextState.bankName} account (${nextState.accountMask}) was cancelled. Its local status remains ACTIVE. For a real incident, call 1930 and contact your bank through an official channel.`,
       };
     }
 
@@ -252,72 +276,47 @@ export function processBankDemoTurn(state: DemoBankState, rawText: string): Bank
       return {
         nextState,
         actionTaken: 'frozen',
-        demoContextNote: `DEMO SANDBOX ONLY: The local simulated ${nextState.bankName} (${nextState.accountMask}) status is now FROZEN and its simulated UPI status is BLOCKED. A fictional ₹${suspiciousTxn.amount.toLocaleString('en-IN')} sample transaction is marked DISPUTED with demo reference ${nextState.demoReferenceId}. No real bank or payment action occurred. Remind the user to call 1930 for real incidents.`,
+        demoContextNote: `LOCAL SIMULATION ONLY: The sample ${nextState.bankName} account (${nextState.accountMask}) now shows FROZEN and its sample UPI status shows BLOCKED. A fictional ₹${suspiciousTxn.amount.toLocaleString('en-IN')} sample transaction is marked DISPUTED with local reference ${nextState.demoReferenceId}. No real bank or payment action occurred. Remind the user to call 1930 for real incidents.`,
       };
     }
 
     return {
       nextState: state,
       actionTaken: 'pending_confirmation',
-      demoContextNote: `DEMO SANDBOX ONLY: The simulated freeze on ${state.bankName} (${state.accountMask}) is still pending; no action occurred. Ask for an explicit "Haan freeze karo" or "Yes, freeze my demo account" confirmation, or let the user tap Confirm Demo Freeze.`,
+      demoContextNote: `LOCAL SIMULATION ONLY: The freeze request for the sample ${state.bankName} account (${state.accountMask}) is still awaiting confirmation; no state change occurred. Ask for an explicit "Haan freeze karo" or "Yes, freeze my sample account" confirmation, or point to the Confirm local freeze button.`,
     };
   }
 
-  // Step 1: Detect freeze / block / unauthorized debit intent
-  const wantsFreezeOrFraudHelp = includesAny(text, [
+  // Only an explicit freeze/block request may change the local account state.
+  const wantsFreezeRequest = includesAny(text, [
     'freeze',
-    'block',
-    'upi fraud',
-    'fraud',
-    'scam',
-    'anjaan',
-    'unknown',
-    'unauthorized',
-    'unauthorised',
-    'paise kat',
-    'paise cut',
-    'paise chale',
-    'paise gaye',
-    'chale gaye',
-    'kat gaye',
-    'debit',
-    'dispute',
-    'hacked',
+    'block my account',
+    'block account',
+    'block upi',
+    'block card',
     'band karo',
+    'account band',
+    'upi band',
     'बंद करो',
     'फ्रीज',
     'ब्लॉक',
-    'पैसे',
   ]);
 
-  if (wantsFreezeOrFraudHelp) {
+  if (wantsFreezeRequest) {
     if (state.accountStatus === 'FROZEN') {
       return {
         nextState: state,
         actionTaken: 'status_checked',
-        demoContextNote: `DEMO SANDBOX: Simulated ${state.bankName} (${state.accountMask}) is ALREADY FROZEN and UPI is BLOCKED (Ref ${state.demoReferenceId}). Remind them that in a real fraud case they should call 1930 immediately.`,
+        demoContextNote: `LOCAL SIMULATION ONLY: The sample ${state.bankName} account (${state.accountMask}) already shows FROZEN and sample UPI shows BLOCKED (local reference ${state.demoReferenceId}). Remind the user to contact their bank through an official channel and call 1930 for a real incident.`,
       };
     }
 
-    const nextState: DemoBankState = {
-      ...state,
-      pendingFreeze: true,
-      auditLog: [
-        {
-          id: `log-flagged-${Date.now()}`,
-          label: 'Flagged Recent UPI Debit — Confirm Freeze',
-          detail: `₹${suspiciousTxn.amount.toLocaleString('en-IN')} to ${suspiciousTxn.merchantOrVpa} awaiting user confirmation`,
-          timeLabel: nowLabel,
-          tone: 'warning',
-        },
-        ...state.auditLog,
-      ],
-    };
+    const nextState = requestSimulatedFreeze(state);
 
     return {
       nextState,
       actionTaken: 'pending_confirmation',
-      demoContextNote: `DEMO SANDBOX AWAITING CONFIRMATION: Found a simulated recent ₹${suspiciousTxn.amount.toLocaleString('en-IN')} UPI debit to ${suspiciousTxn.merchantOrVpa} (${suspiciousTxn.timeLabel}) on ${state.bankName} (${state.accountMask}). Ask the user in 1-2 short spoken sentences to confirm freezing the demo account and blocking UPI by saying "Haan freeze karo" or tapping Confirm.`,
+      demoContextNote: `LOCAL SIMULATION AWAITING CONFIRMATION: Found a sample ₹${suspiciousTxn.amount.toLocaleString('en-IN')} UPI debit to ${suspiciousTxn.merchantOrVpa} (${suspiciousTxn.timeLabel}) on ${state.bankName} (${state.accountMask}). Ask for clear confirmation before changing this local sample state; no real account or payment will be affected.`,
     };
   }
 
@@ -335,7 +334,7 @@ export function processBankDemoTurn(state: DemoBankState, rawText: string): Bank
     return {
       nextState: state,
       actionTaken: 'status_checked',
-      demoContextNote: `DEMO SANDBOX STATUS: ${state.bankName} (${state.accountMask}) is ${state.accountStatus}, UPI is ${state.upiStatus}. Most recent simulated transaction is ₹${suspiciousTxn.amount.toLocaleString('en-IN')} to ${suspiciousTxn.merchantOrVpa} (${suspiciousTxn.timeLabel}).`,
+      demoContextNote: `LOCAL SIMULATION STATUS: ${state.bankName} sample account (${state.accountMask}) is ${state.accountStatus}; sample UPI is ${state.upiStatus}. Most recent sample transaction is ₹${suspiciousTxn.amount.toLocaleString('en-IN')} to ${suspiciousTxn.merchantOrVpa} (${suspiciousTxn.timeLabel}).`,
     };
   }
 

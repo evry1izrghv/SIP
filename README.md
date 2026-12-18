@@ -1,6 +1,6 @@
-# SurakshaVoice · Project v2
+# SurakshaVoice
 
-SurakshaVoice is a voice-first safety assistant for people in India. This version is based on the Google Drive `surakshavoice.zip` source and keeps its React/PWA interface, Hindi/Hinglish/Indian English support, fraud-response guidance, synthetic bank sandbox, and Engineering Studio.
+SurakshaVoice is a mobile-first voice-first safety assistant for people in India. It helps users describe suspected digital-payment fraud in Hindi, Hinglish or Indian English, get deterministic safety guidance, and find official escalation routes. The app combines browser speech features, optional consent-gated AI, a clearly local synthetic-account simulation, and an educational Engineering Studio.
 
 ## Safety boundary
 
@@ -14,7 +14,7 @@ SurakshaVoice is a voice-first safety assistant for people in India. This versio
 
 - React 19 + TypeScript + Vite progressive web app, optimized for mobile voice use.
 - Browser speech recognition/synthesis; Gemini/OpenAI server-side chat and speech adapters; and an optional, consent-gated browser-side Puter.js chat provider.
-- Deterministic fraud triage and an explicitly synthetic two-step bank demo.
+- Deterministic fraud triage and a local, synthetic account-freeze flow with explicit account selection and confirmation.
 - Local conversation history, structured memory, retrieval grounding, and built-in India-specific banking/UPI FAQs. The assistant cannot access real accounts or execute bank actions.
 - Engineering Studio: interactive RAG, DSP/Mel analysis, voice state and tool panels, benchmarks/evaluation, and architecture labs. The Final Report & Drive tab is not included in the app UI.
 - Express API for local development; the same API routes run as a Vercel serverless function.
